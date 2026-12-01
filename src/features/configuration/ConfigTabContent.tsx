@@ -52,6 +52,7 @@ import {
   configTabForm,
 } from "~/stores/config-format";
 import { PortConnectButton } from "~/components/workspace/port-connect-button/PortConnectButton";
+import { getTabContextWithUuid } from "~/stores/layout/layout-dao";
 
 export type ConfigTabPage = {
   filePath?: string;
@@ -76,23 +77,27 @@ export function ConfigTabContent() {
   if (!configTabProps) return;
   if (!tabStore.get(configTabProps.key)) return;
 
-  const getTabIndex = () => {
-    const index = tabStore
-      .get(configTabProps.key)![0]
-      .tabContext.map((ctx) => ctx.tab.id)
-      .indexOf(configTabProps.tabId);
-    return index;
-  };
+  const context = getTabContextWithUuid(
+    configTabProps.key,
+    configTabProps.tabId,
+  );
+  if (!context) return;
+  const {
+    tabContext: [tab, setTab],
+    index,
+  } = context;
+  if (!tab.tabContext[index].tabPage) return;
 
-  const getConfigForm = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.configForm!;
+  const getTabInfo = () => tab.tabContext[index].tab;
+
+  const getTabContext = () => {
+    return tab.tabContext[index].tabPage!.configTabPage!;
   };
 
   const setConfigForm = (config: ConfigType) => {
-    return tabStore.get(configTabProps.key)![1](
+    return setTab(
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "configForm",
@@ -100,15 +105,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getPortId = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.portId;
-  };
-
   const setPortId = (newPortId: string) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "portId",
@@ -119,27 +119,17 @@ export function ConfigTabContent() {
   const setTabName = (newName: string) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tab",
       "tabName",
       newName,
     );
   };
 
-  const getTabId = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()].tab
-      .id;
-  };
-
-  const getFocusedTab = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage?.configTabPage?.focusedTab;
-  };
-
   const setFocusedTab = (focusedTab: string) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "focusedTab",
@@ -147,15 +137,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getFilePath = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.filePath;
-  };
-
   const setFilePath = (filePath: string | null) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "filePath",
@@ -163,15 +148,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getOriginalFile = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.originalFile;
-  };
-
   const setOriginalFile = (filePath: object) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "originalFile",
@@ -179,35 +159,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getAccordionStatuses = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.configAccordionStatuses;
-  };
-
-  const getLinkedStatuses = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.configLinkedStatuses;
-  };
-
-  const getGainLockStatuses = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.configGainLockStatuses;
-  };
-
-  const getFormScrollTop = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.formOverflowY;
-  };
-
-  const getChangeUnit = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.changeUnit;
-  };
-
   const setChangeUnit = (isChangeUnit: boolean) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "changeUnit",
@@ -215,15 +170,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getShowTreeView = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.showTreeView;
-  };
-
   const setShowTreeView = (showTreeView: boolean) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "showTreeView",
@@ -231,15 +181,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getTreeViewExpendedValue = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.treeViewExpandedValue;
-  };
-
   const setTreeViewExpendedValue = (treeViewExpandedValue: string[]) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "treeViewExpandedValue",
@@ -247,15 +192,10 @@ export function ConfigTabContent() {
     );
   };
 
-  const getShowDriverStatus = () => {
-    return tabStore.get(configTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.configTabPage!.showDriverStatus;
-  };
-
   const setShowDriverStatus = (showDriverStatus: boolean) => {
     return tabStore.get(configTabProps.key)![1](
       "tabContext",
-      getTabIndex(),
+      index,
       "tabPage",
       "configTabPage",
       "showDriverStatus",
@@ -298,11 +238,11 @@ export function ConfigTabContent() {
 
   createEffect(
     on(
-      () => getPortId(),
-      () => {
+      () => getTabContext().portId,
+      (portId) => {
         if (Array.from(portCommands.values()).length > 0) {
           Array.from(portCommands.values()).forEach((command) => {
-            if (command.port !== getPortId()) {
+            if (command.port !== portId) {
               command.child.kill();
               portCommands.delete(command.child.pid);
             }
@@ -319,16 +259,18 @@ export function ConfigTabContent() {
     try {
       const path = await fileHandler.saveFileDialog(
         "json5",
-        getFilePath() ?? "",
+        getTabContext().filePath ?? "",
       );
       await fileHandler.writeFile(
         path,
-        getConfigForm()!,
+        getTabContext().configForm!,
         configFormFileFormat(),
       );
-      if (getFilePath() && getFilePath() === path) {
+      if (getTabContext().filePath && getTabContext().filePath === path) {
         setRender(false);
-        setOriginalFile(JSON5.parse(JSON5.stringify(getConfigForm())));
+        setOriginalFile(
+          JSON5.parse(JSON5.stringify(getTabContext().configForm)),
+        );
         setRender(true);
       }
     } catch (e) {
@@ -356,9 +298,11 @@ export function ConfigTabContent() {
     }
 
     try {
-      await saveConfigToPort(getConfigForm(), portId);
-      if (getPortId() && getPortId() === portId) {
-        setOriginalFile(JSON5.parse(JSON5.stringify(getConfigForm())));
+      await saveConfigToPort(getTabContext().configForm!, portId);
+      if (getTabContext().portId && getTabContext().portId === portId) {
+        setOriginalFile(
+          JSON5.parse(JSON5.stringify(getTabContext().configForm)),
+        );
       }
       toaster.create({
         title: "Communication Success",
@@ -431,14 +375,14 @@ export function ConfigTabContent() {
         height: "100%",
       }}
     >
-      <Show when={getShowTreeView()}>
+      <Show when={getTabContext().showTreeView}>
         <div style={{ width: "16rem", height: "100%" }}>
           <TreeView
-            expandedValue={getTreeViewExpendedValue()}
+            expandedValue={getTabContext().treeViewExpandedValue}
             onExpandedChange={(e) => {
               setTreeViewExpendedValue(e.expandedValue);
             }}
-            focusedValue={getFocusedTab()}
+            focusedValue={getTabContext().focusedTab}
             onFocusChange={(e) => {
               if (e.focusedValue) {
                 setFocusedTab(e.focusedValue);
@@ -452,7 +396,7 @@ export function ConfigTabContent() {
         id={configTabProps.key}
         style={{
           height: "100%",
-          width: getShowTreeView() ? `calc(100% - 16rem)` : `100%`,
+          width: getTabContext().showTreeView ? `calc(100% - 16rem)` : `100%`,
           "min-width": "35rem",
         }}
         class={css({ borderColor: "gray.5" })}
@@ -476,19 +420,23 @@ export function ConfigTabContent() {
             fontWeight="bold"
           >
             <Tooltip
-              content={getShowTreeView() ? "Close left dock" : "Open left dock"}
+              content={
+                getTabContext().showTreeView
+                  ? "Close left dock"
+                  : "Open left dock"
+              }
             >
               <IconButton
                 size="xs"
                 variant={"plain"}
-                color={getShowTreeView() ? "accent.9" : "fg.subtle"}
-                onClick={() => setShowTreeView(!getShowTreeView())}
+                color={getTabContext().showTreeView ? "accent.9" : "fg.subtle"}
+                onClick={() => setShowTreeView(!getTabContext().showTreeView)}
               >
                 <IconListDetailsFilled />
               </IconButton>
             </Tooltip>
-            {getFocusedTab()
-              ?.replaceAll("/", " > ")
+            {getTabContext()
+              .focusedTab?.replaceAll("/", " > ")
               .replaceAll(`$`, " > ")
               .replace(/\d+/g, (match) => {
                 return `axis ${Number(match) + 1}`;
@@ -500,9 +448,12 @@ export function ConfigTabContent() {
               <IconButton
                 size={"xs"}
                 variant={"plain"}
-                onClick={() => setChangeUnit(!getChangeUnit())}
+                onClick={() => setChangeUnit(!getTabContext().changeUnit)}
               >
-                <Show when={getChangeUnit()} fallback={<IconRuler2Off />}>
+                <Show
+                  when={getTabContext().changeUnit}
+                  fallback={<IconRuler2Off />}
+                >
                   <IconRuler2 />
                 </Show>
               </IconButton>
@@ -520,7 +471,7 @@ export function ConfigTabContent() {
             <Menu.Positioner>
               <Menu.Content>
                 <Menu.Item
-                  value={`${getTabId()}.openFile`}
+                  value={`${getTabInfo().id}.openFile`}
                   onClick={async () => {
                     try {
                       const path = await fileHandler.openFileDialog("json5");
@@ -599,7 +550,8 @@ export function ConfigTabContent() {
           <div style={{ "border-left-width": "1px" }}>
             <PortConnectButton
               isConnect={
-                typeof getPortId() === "string" && getPortId()!.length > 0
+                typeof getTabContext().portId === "string" &&
+                getTabContext().portId!.length > 0
               }
               onPortConnected={(port) => setPortId(port)}
             />
@@ -608,8 +560,9 @@ export function ConfigTabContent() {
           <GetFromPortButton
             onGetFromPort={async () => {
               if (
-                typeof getPortId() === "undefined" ||
-                (typeof getPortId() === "string" && getPortId()!.length === 0)
+                typeof getTabContext().portId === "undefined" ||
+                (typeof getTabContext().portId === "string" &&
+                  getTabContext().portId!.length === 0)
               ) {
                 toaster.create({
                   title: "Port Connection Error",
@@ -618,15 +571,16 @@ export function ConfigTabContent() {
                 });
                 return;
               }
-              await getFromPort(getPortId()!);
+              await getFromPort(getTabContext().portId!);
             }}
           />
           {/* Save to port */}
           <SaveToPort
             onSaveToPort={async () => {
               if (
-                typeof getPortId() === "undefined" ||
-                (typeof getPortId() === "string" && getPortId()!.length === 0)
+                typeof getTabContext().portId === "undefined" ||
+                (typeof getTabContext().portId === "string" &&
+                  getTabContext().portId!.length === 0)
               ) {
                 toaster.create({
                   title: "Port Connection Error",
@@ -635,22 +589,26 @@ export function ConfigTabContent() {
                 });
                 return;
               }
-              await saveToPort(getPortId()!);
+              await saveToPort(getTabContext().portId!);
             }}
           />
           <div style={{ "border-left-width": "1px" }}>
             <Tooltip
               content={
-                getShowDriverStatus()
+                getTabContext().showDriverStatus
                   ? "Hide Driver status table"
                   : "Show Driver status table"
               }
             >
               <IconButton
-                onClick={() => setShowDriverStatus(!getShowDriverStatus())}
+                onClick={() =>
+                  setShowDriverStatus(!getTabContext().showDriverStatus)
+                }
                 size={"xs"}
                 variant={"plain"}
-                color={getShowDriverStatus() ? "accent.9" : "fg.subtle"}
+                color={
+                  getTabContext().showDriverStatus ? "accent.9" : "fg.subtle"
+                }
               >
                 <IconTableFilled />
               </IconButton>
@@ -688,10 +646,10 @@ export function ConfigTabContent() {
                 maxWidth="50%"
                 textAlign="center"
               >
-                {getFilePath()
-                  ? `Get config from "${getFilePath()}".`
-                  : getPortId() && getPortId()!.length > 0
-                    ? `Get config from "${getPortId()}".`
+                {getTabContext().filePath
+                  ? `Get config from "${getTabContext().filePath}`
+                  : getTabContext().portId && getTabContext().portId!.length > 0
+                    ? `Get config from "${getTabContext().portId}".`
                     : `Get new config.`}
               </Text>
               <Text
@@ -700,9 +658,9 @@ export function ConfigTabContent() {
                 marginTop="0.5em"
                 textStyle="md"
               >
-                {getFilePath()
+                {getTabContext().filePath
                   ? `Opening...`
-                  : getPortId() && getPortId()!.length > 0
+                  : getTabContext().portId && getTabContext().portId!.length > 0
                     ? `Downloading...`
                     : `Opening...`}
               </Text>
@@ -718,27 +676,27 @@ export function ConfigTabContent() {
             }}
           >
             <ConfigForm
-              id={getTabId()}
+              id={getTabInfo().id}
               description={configDescription()}
-              originalFile={getOriginalFile()}
-              changeUnits={getChangeUnit()}
-              focusedObjectKey={getFocusedTab()}
-              config={getConfigForm()!}
-              linkedStatuses={getLinkedStatuses()!}
-              accordionStatuses={getAccordionStatuses()!}
-              gainLockStatuses={getGainLockStatuses()!}
-              formOverflowY={getFormScrollTop()!}
+              originalFile={getTabContext().originalFile}
+              changeUnits={getTabContext().changeUnit}
+              focusedObjectKey={getTabContext().focusedTab}
+              config={getTabContext().configForm!}
+              linkedStatuses={getTabContext().configLinkedStatuses!}
+              accordionStatuses={getTabContext().configAccordionStatuses!}
+              gainLockStatuses={getTabContext().configGainLockStatuses!}
+              formOverflowY={getTabContext().formOverflowY!}
             />
           </div>
         </Show>
       </div>
-      <Show when={getShowDriverStatus()}>
+      <Show when={getTabContext().showDriverStatus}>
         <div style={{ width: "35rem", height: "100%" }}>
           <DriverStatus
-            id={getTabId() + "." + "driverStatus"}
-            driverStatus={getConfigForm()!.state}
-            accordionStatuses={getAccordionStatuses()!}
-            portId={getPortId()}
+            id={getTabInfo().id + "." + "driverStatus"}
+            driverStatus={getTabContext().configForm!.state}
+            accordionStatuses={getTabContext().configAccordionStatuses}
+            portId={getTabContext().portId}
           />
         </div>
       </Show>

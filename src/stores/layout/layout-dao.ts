@@ -10,7 +10,7 @@ import {
   TabListContext,
 } from "~/components/workspace/Tab/TabTypes";
 
-type TabKind = "loggingTabPage" | "configTabPage" | "logViewerTabPage"
+type TabKind = "loggingTabPage" | "configTabPage" | "logViewerTabPage";
 
 export function createLayout(
   page: Pages,
@@ -57,12 +57,14 @@ export function createTabStore(
 }
 
 export function getTabContext(tabStoreKey: string) {
-  return tabStore.get(tabStoreKey)
+  return tabStore.get(tabStoreKey);
 }
 
-export function getTabContextWithUuid(tabStoreKey: string, uuid: string,) {
-  const tabContext = getTabContext(tabStoreKey)
-  if(!tabContext) return
-  const index = tabContext[0].tabContext.findIndex((tab) => tab.tab.id === uuid)
-  return {tabContext, index}
+export function getTabContextWithUuid(tabStoreKey: string, uuid: string) {
+  const tabContext = getTabContext(tabStoreKey);
+  if (!tabContext) return;
+  const index = tabContext[0].tabContext.findIndex(
+    (tab) => tab.tab.id === uuid,
+  );
+  return { tabContext, index };
 }
