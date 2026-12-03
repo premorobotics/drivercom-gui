@@ -44,7 +44,6 @@ import { generateTreeCollection, TreeView } from "~/components/TreeView";
 import { GetFromPortButton } from "./ConfigForm/GetFromPortButton";
 import { SaveToPort } from "./ConfigForm/SaveToPort";
 import { DriverStatus } from "./ConfigForm/DriverStatus";
-import { reconcile } from "solid-js/store";
 import { portCommands } from "~/stores/ports";
 import {
   configDescription,
@@ -77,147 +76,28 @@ export function ConfigTabContent() {
   if (!configTabProps) return;
   if (!tabStore.get(configTabProps.key)) return;
 
-  const context = getTabContextWithUuid(
-    configTabProps.key,
-    configTabProps.tabId,
-  );
-  if (!context) return;
-  const {
-    tabContext: [tab, setTab],
-    index,
-  } = context;
-  if (!tab.tabContext[index].tabPage) return;
-
-  const getTabInfo = () => tab.tabContext[index].tab;
-
-  const getTabContext = () => {
-    return tab.tabContext[index].tabPage!.configTabPage!;
-  };
-
-  const setConfigForm = (config: ConfigType) => {
-    return setTab(
-      "tabContext",
-      index,
-      "tabPage",
+  const { getTabContext, getTabInfo, setTabContext, setTabInfo } =
+    getTabContextWithUuid(
+      configTabProps.key,
+      configTabProps.tabId,
       "configTabPage",
-      "configForm",
-      reconcile(config),
     );
-  };
-
-  const setPortId = (newPortId: string) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "portId",
-      newPortId,
-    );
-  };
-
-  const setTabName = (newName: string) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tab",
-      "tabName",
-      newName,
-    );
-  };
-
-  const setFocusedTab = (focusedTab: string) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "focusedTab",
-      focusedTab,
-    );
-  };
-
-  const setFilePath = (filePath: string | null) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "filePath",
-      filePath ? filePath : undefined,
-    );
-  };
-
-  const setOriginalFile = (filePath: object) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "originalFile",
-      filePath,
-    );
-  };
-
-  const setChangeUnit = (isChangeUnit: boolean) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "changeUnit",
-      isChangeUnit,
-    );
-  };
-
-  const setShowTreeView = (showTreeView: boolean) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "showTreeView",
-      showTreeView,
-    );
-  };
-
-  const setTreeViewExpendedValue = (treeViewExpandedValue: string[]) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "treeViewExpandedValue",
-      treeViewExpandedValue,
-    );
-  };
-
-  const setShowDriverStatus = (showDriverStatus: boolean) => {
-    return tabStore.get(configTabProps.key)![1](
-      "tabContext",
-      index,
-      "tabPage",
-      "configTabPage",
-      "showDriverStatus",
-      showDriverStatus,
-    );
-  };
 
   const [render, setRender] = createSignal<boolean>(true);
 
   const fileHandler = new FileHandler();
 
   function setFormData(data: ConfigType, path: string) {
-    setConfigForm(data);
-    setFilePath(path);
-    setTabName(path.split("/").pop()!);
+    setTabContext("configForm", data);
+    setTabContext("filePath", path);
+    setTabInfo("tabName", path.split("/").pop()!);
     setRecentConfigFilePaths((prev) => {
       const newRecentFiles = prev.filter(
         (prevFilePath) => prevFilePath !== path,
       );
       return [path, ...newRecentFiles];
     });
-    setOriginalFile(JSON5.parse(JSON5.stringify(data)));
+    setTabContext("originalFile", JSON5.parse(JSON5.stringify(data)));
   }
 
   let scrollContainer: HTMLDivElement | undefined;
@@ -268,8 +148,9 @@ export function ConfigTabContent() {
       );
       if (getTabContext().filePath && getTabContext().filePath === path) {
         setRender(false);
-        setOriginalFile(
-          JSON5.parse(JSON5.stringify(getTabContext().configForm)),
+        setTabContext(
+          "originalFile",
+          structuredClone(getTabContext().configForm),
         );
         setRender(true);
       }
@@ -300,7 +181,8 @@ export function ConfigTabContent() {
     try {
       await saveConfigToPort(getTabContext().configForm!, portId);
       if (getTabContext().portId && getTabContext().portId === portId) {
-        setOriginalFile(
+        setTabContext(
+          "originalFile",
           JSON5.parse(JSON5.stringify(getTabContext().configForm)),
         );
       }
@@ -328,7 +210,7 @@ export function ConfigTabContent() {
       )) as ConfigType;
       setFormData(file!, path);
       setRender(true);
-      setPortId("");
+      setTabContext("portId", "");
     } catch {
       toaster.create({
         title: "Invalid File Path",
@@ -350,12 +232,12 @@ export function ConfigTabContent() {
     try {
       setRender(false);
       const config = await getConfigFromPort(portId);
-      setConfigForm(config);
-      setFilePath("");
-      setTabName(portId);
-      setOriginalFile(JSON5.parse(JSON5.stringify(config)));
+      setTabContext("configForm", config);
+      setTabContext("filePath", "");
+      setTabInfo("tabName", portId);
+      setTabContext("originalFile", structuredClone(config));
       setRender(true);
-      setPortId(portId);
+      setTabContext("portId", portId);
     } catch {
       toaster.create({
         title: "Invalid File Path",
@@ -380,12 +262,12 @@ export function ConfigTabContent() {
           <TreeView
             expandedValue={getTabContext().treeViewExpandedValue}
             onExpandedChange={(e) => {
-              setTreeViewExpendedValue(e.expandedValue);
+              setTabContext("treeViewExpandedValue", e.expandedValue);
             }}
             focusedValue={getTabContext().focusedTab}
             onFocusChange={(e) => {
               if (e.focusedValue) {
-                setFocusedTab(e.focusedValue);
+                setTabContext("focusedTab", e.focusedValue);
               }
             }}
             collection={generateTreeCollection(configTabForm(), "")}
@@ -430,7 +312,9 @@ export function ConfigTabContent() {
                 size="xs"
                 variant={"plain"}
                 color={getTabContext().showTreeView ? "accent.9" : "fg.subtle"}
-                onClick={() => setShowTreeView(!getTabContext().showTreeView)}
+                onClick={() =>
+                  setTabContext("showTreeView", !getTabContext().showTreeView)
+                }
               >
                 <IconListDetailsFilled />
               </IconButton>
@@ -448,7 +332,9 @@ export function ConfigTabContent() {
               <IconButton
                 size={"xs"}
                 variant={"plain"}
-                onClick={() => setChangeUnit(!getTabContext().changeUnit)}
+                onClick={() =>
+                  setTabContext("changeUnit", !getTabContext().changeUnit)
+                }
               >
                 <Show
                   when={getTabContext().changeUnit}
@@ -553,7 +439,7 @@ export function ConfigTabContent() {
                 typeof getTabContext().portId === "string" &&
                 getTabContext().portId!.length > 0
               }
-              onPortConnected={(port) => setPortId(port)}
+              onPortConnected={(port) => setTabContext("portId", port)}
             />
           </div>
           {/*Get from port */}
@@ -602,7 +488,10 @@ export function ConfigTabContent() {
             >
               <IconButton
                 onClick={() =>
-                  setShowDriverStatus(!getTabContext().showDriverStatus)
+                  setTabContext(
+                    "showDriverStatus",
+                    !getTabContext().showDriverStatus,
+                  )
                 }
                 size={"xs"}
                 variant={"plain"}

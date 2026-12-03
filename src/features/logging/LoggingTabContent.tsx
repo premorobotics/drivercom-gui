@@ -29,6 +29,8 @@ import { DriverStatus } from "../configuration/ConfigForm/DriverStatus.tsx";
 import { LoggingSideBar } from "./LoggingForm/LoggingSideBar.tsx";
 import { startLogging } from "~/services/PortService.ts";
 import { IconButton } from "~/components/ui/icon-button.tsx";
+import { getTabContextWithUuid } from "~/stores/layout/layout-dao.ts";
+import { LogConfigType } from "src-tauri/generated/config/LogConfigType.tsx";
 
 // A custom tab page component for the Logging page.
 export function LoggingTabContent() {
@@ -36,137 +38,25 @@ export function LoggingTabContent() {
   if (!loggingTabProps) return;
   if (!tabStore.get(loggingTabProps.key)) return;
 
-  const getTabIndex = () => {
-    const tabIndex = tabStore
-      .get(loggingTabProps.key)![0]
-      .tabContext.findIndex((tab) => tab.tab.id === loggingTabProps.tabId);
-    return tabIndex;
-  };
-
-  const getLoggingConfig = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.logConfig;
-  };
-
-  const setLoggingConfig = (config: object) => {
-    return tabStore.get(loggingTabProps.key)![1](
-      "tabContext",
-      getTabIndex(),
-      "tabPage",
+  const { getTabContext, setTabContext, getTabInfo, setTabInfo } =
+    getTabContextWithUuid(
+      loggingTabProps.key,
+      loggingTabProps.tabId,
       "loggingTabPage",
-      "logConfig",
-      config,
     );
-  };
-
-  const getFilePath = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.filePath;
-  };
-
-  const setFilePath = (newFilePath: string) => {
-    return tabStore.get(loggingTabProps.key)![1](
-      "tabContext",
-      getTabIndex(),
-      "tabPage",
-      "loggingTabPage",
-      "filePath",
-      newFilePath,
-    );
-  };
-
-  const getTitle = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.title;
-  };
-
-  const setTabName = (newTabName: string) => {
-    return tabStore.get(loggingTabProps.key)![1](
-      "tabContext",
-      getTabIndex(),
-      "tab",
-      "tabName",
-      newTabName,
-    );
-  };
-
-  const getPort = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.portId;
-  };
-
-  const setPortId = (newPort: string) => {
-    return tabStore.get(loggingTabProps.key)![1](
-      "tabContext",
-      getTabIndex(),
-      "tabPage",
-      "loggingTabPage",
-      "portId",
-      newPort,
-    );
-  };
-
-  const getTabId = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()].tab
-      .id;
-  };
-
-  const getAccordionStates = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.accordionStates;
-  };
-
-  const getDriverStatus = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.driverStatus;
-  };
-
-  const getShowLogSetting = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.showLogStartSetting;
-  };
-
-  const setShowLogSetting = (newStatus: boolean) => {
-    return tabStore.get(loggingTabProps.key)![1](
-      "tabContext",
-      getTabIndex(),
-      "tabPage",
-      "loggingTabPage",
-      "showLogStartSetting",
-      newStatus,
-    );
-  };
-
-  const getShowDriverStatus = () => {
-    return tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()]
-      .tabPage!.loggingTabPage!.showDriverStatus;
-  };
-
-  const setShowDriverStatus = (newStatus: boolean) => {
-    return tabStore.get(loggingTabProps.key)![1](
-      "tabContext",
-      getTabIndex(),
-      "tabPage",
-      "loggingTabPage",
-      "showDriverStatus",
-      newStatus,
-    );
-  };
 
   // This signal is needed in UI when reload the file or port.
   const [renderLoggingForm, setRenderLoggingForm] = createSignal<boolean>(true);
 
-  function setLogFormData(form: object, path: string) {
-    setTabName(path.replaceAll("\\", "/").split("/").pop()!);
-    setFilePath(path);
-    setLoggingConfig(form);
+  function setLogFormData(form: LogConfigType, path: string) {
+    setTabInfo("tabName", path.replaceAll("\\", "/").split("/").pop()!);
+    setTabContext("filePath", path);
+    setTabContext("logConfig", structuredClone(form));
   }
 
   createEffect(
     on(
-      () =>
-        tabStore.get(loggingTabProps.key)![0].tabContext[getTabIndex()].tabPage!
-          .loggingTabPage!.filePath,
+      () => getTabContext().filePath,
       () => {
         setTimeout(() => {
           refresh();
@@ -207,7 +97,7 @@ export function LoggingTabContent() {
   const readLogFile = async (path: string) => {
     try {
       const file = await fileHandler.readFile(path, logFormFileFormat());
-      setLogFormData(file, path);
+      setLogFormData(file as LogConfigType, path);
       setRecentLogFilePaths((prev) => {
         const newRecentFiles = prev.filter(
           (prevFilePath) => prevFilePath !== path,
@@ -248,10 +138,10 @@ export function LoggingTabContent() {
       }
       const path = await fileHandler.saveFileDialog(
         "json5",
-        getFilePath(),
-        getTitle(),
+        getTabContext().filePath,
+        getTabContext().title,
       );
-      await fileHandler.writeFile(path, getLoggingConfig());
+      await fileHandler.writeFile(path, getTabContext().logConfig);
     } catch {
       toaster.create({
         title: "Invalid File",
@@ -273,10 +163,10 @@ export function LoggingTabContent() {
           width: `100% `,
           display: "grid",
           "grid-auto-rows": `2rem minmax(0,1fr)`,
-          "grid-template-columns": `${getShowLogSetting() ? 15 : 0}rem minmax(0,1fr) ${getShowDriverStatus() ? 30 : 0}rem`,
+          "grid-template-columns": `${getTabContext().showLogStartSetting ? 15 : 0}rem minmax(0,1fr) ${getTabContext().showDriverStatus ? 30 : 0}rem`,
         }}
       >
-        <Show when={getShowLogSetting()}>
+        <Show when={getTabContext().showLogStartSetting}>
           <div
             class={css({
               borderRightWidth: "1px",
@@ -287,18 +177,22 @@ export function LoggingTabContent() {
             })}
           >
             <LoggingSideBar
-              id={getTabId()}
-              config={getLoggingConfig()}
-              accordionStates={getAccordionStates()}
+              id={getTabInfo().id}
+              config={getTabContext().logConfig}
+              accordionStates={getTabContext().accordionStates}
               loadStartButton={loadStartLogButton()}
               description={logConfigDescription()}
-              portId={getPort()}
-              onPortConnect={setPortId}
+              portId={getTabContext().portId}
+              onPortConnect={(portId) => setTabContext("portId", portId)}
               onStartLogging={async (portId) => {
                 setLoadStartLogButton(true);
                 try {
                   const filePath = await fileHandler.saveFileDialog("csv", "");
-                  await startLogging(portId, filePath, getLoggingConfig()!);
+                  await startLogging(
+                    portId,
+                    filePath,
+                    getTabContext().logConfig!,
+                  );
                   setLoadStartLogButton(false);
                 } catch (e) {
                   setLoadStartLogButton(false);
@@ -331,15 +225,22 @@ export function LoggingTabContent() {
             <IconButton
               variant="plain"
               size="xs"
-              onClick={() => setShowLogSetting(!getShowLogSetting())}
-              color={getShowLogSetting() ? "accent.9" : "fg.muted"}
+              onClick={() =>
+                setTabContext(
+                  "showLogStartSetting",
+                  !getTabContext().showLogStartSetting,
+                )
+              }
+              color={
+                getTabContext().showLogStartSetting ? "accent.9" : "fg.muted"
+              }
             >
               <IconAdjustmentsCog />
             </IconButton>
             <Text fontWeight="medium">{"Log Config"}</Text>
             {/*Open file button */}
             <FileImportButton
-              tabId={getTabId()}
+              tabId={getTabInfo().id}
               onOpenFile={async () => {
                 try {
                   const path = await openFileDialog();
@@ -369,8 +270,13 @@ export function LoggingTabContent() {
             <IconButton
               variant="plain"
               size="xs"
-              onClick={() => setShowDriverStatus(!getShowDriverStatus())}
-              color={getShowDriverStatus() ? "accent.9" : "fg.muted"}
+              onClick={() =>
+                setTabContext(
+                  "showDriverStatus",
+                  !getTabContext().showDriverStatus,
+                )
+              }
+              color={getTabContext().showDriverStatus ? "accent.9" : "fg.muted"}
             >
               <IconTableFilled />
             </IconButton>
@@ -387,15 +293,15 @@ export function LoggingTabContent() {
             }}
           >
             <LoggingForm
-              id={getTabId()}
-              formData={getLoggingConfig().config}
-              accordionStates={getAccordionStates()}
+              id={getTabInfo().id}
+              formData={getTabContext().logConfig.config}
+              accordionStates={getTabContext().accordionStates}
               ref={scrollContainer}
               description={logConfigDescription()}
             />
           </div>
         </Show>
-        <Show when={getShowDriverStatus()}>
+        <Show when={getTabContext().showDriverStatus}>
           <div
             style={{
               width: "100%",
@@ -405,9 +311,9 @@ export function LoggingTabContent() {
             }}
           >
             <DriverStatus
-              id={getTabId()}
-              driverStatus={getDriverStatus()}
-              accordionStatuses={getAccordionStates()!}
+              id={getTabInfo().id}
+              driverStatus={getTabContext().driverStatus}
+              accordionStatuses={getTabContext().accordionStates}
             />
           </div>
         </Show>
