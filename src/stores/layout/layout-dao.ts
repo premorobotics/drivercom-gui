@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createMemo, createSignal, untrack } from "solid-js";
 import { Pages } from "../pages";
 import { pageKeys } from "./layout";
 import { panelStore } from "./layout";
@@ -8,9 +8,16 @@ import { createStore } from "solid-js/store";
 import {
   TabContext,
   TabListContext,
+  TabType,
 } from "~/components/workspace/Tab/TabTypes";
+import { TabPageType } from "~/components/workspace/Tab/TabTypes";
+import { reconcile } from "solid-js/store";
+import { unwrap } from "solid-js/store";
 
 type TabKind = "loggingTabPage" | "configTabPage" | "logViewerTabPage";
+// TabPageType is a union where only one page is set, so TabPageType[K] is
+// `Page | null` and its keyof is `never`. Strip the null to get the page type.
+type TabPage<K extends TabKind> = NonNullable<TabPageType[K]>;
 
 export function createLayout(
   page: Pages,
@@ -56,15 +63,94 @@ export function createTabStore(
   );
 }
 
-export function getTabContext(tabStoreKey: string) {
+export function getTabStore(tabStoreKey: string) {
   return tabStore.get(tabStoreKey);
 }
 
-export function getTabContextWithUuid(tabStoreKey: string, uuid: string) {
-  const tabContext = getTabContext(tabStoreKey);
-  if (!tabContext) return;
-  const index = tabContext[0].tabContext.findIndex(
-    (tab) => tab.tab.id === uuid,
+export function deleteTabWithUuid(tabStoreKey: string, deleteTabId: string) {
+  if (tabStore.has(tabStoreKey)) {
+    const [tabStores, setTabStores] = tabStore.get(tabStoreKey)!;
+    const getCurrentTabIndex = tabStores.tabContext.findIndex(
+      (tab) => tab.tab.id === deleteTabId,
+    );
+    const nextFocusedTabIndex =
+      getCurrentTabIndex === 0 ? 0 : getCurrentTabIndex - 1;
+    const filteredTabContext = tabStores.tabContext.filter(
+      (tab) => tab.tab.id !== deleteTabId,
+    );
+    const nextFocusedTabId = filteredTabContext[nextFocusedTabIndex].tab.id;
+
+    setTabStores("focusedTab", nextFocusedTabId);
+    setTabStores("tabContext", (prev) =>
+      prev.filter((tab) => tab.tab.id !== deleteTabId),
+    );
+  }
+}
+
+export function getTabContextWithUuid<K extends TabKind>(
+  tabStoreKey: string,
+  uuid: string,
+  tabPageType: K,
+) {
+  const tabContext = getTabStore(tabStoreKey);
+  if (!tabContext) throw new Error("The key is not existed in tab store");
+
+  const [tab, setTab] = tabContext;
+  const current = createMemo(() =>
+    tab.tabContext.find((t) => t.tab.id === uuid),
   );
-  return { tabContext, index };
+  if (!current()) throw new Error(`Tab "${uuid}" does not exist`);
+
+  const requireTab = () => {
+    const t = current();
+    if (!t) throw new Error(`Tab "${uuid}" was removed`);
+    return t;
+  };
+
+  const getTabInfo = () => requireTab().tab;
+  const getTabContext = createMemo(
+    () => requireTab().tabPage![tabPageType] as TabPage<K>,
+  );
+
+  // Non-reactive deep copy for seeding local state. Local state must not share
+  // objects with the tab store, because setTabContext's reconcile() mutates
+  // stored objects in place. Use getTabContext() for reactive reads instead.
+  const getTabContextSnapshot = (): TabPage<K> =>
+    untrack(() => structuredClone(unwrap(getTabContext())));
+
+  const setTabContext = <T extends keyof TabPage<K>>(
+    key: T,
+    value: TabPage<K>[T],
+  ) => {
+    // Solid's store path types cannot follow a generic K, so the path is cast
+    // here. Callers are still checked by the signature above.
+    setTab(
+      "tabContext",
+      (t) => t.tab.id === uuid,
+      "tabPage",
+      tabPageType as TabKind,
+      key as never,
+      // Clone so the store never shares objects with the caller; reconcile
+      // mutates stored arrays in place and would corrupt the caller's copy.
+      reconcile(structuredClone(unwrap(value)) as never),
+    );
+  };
+
+  const setTabInfo = <K extends keyof TabType>(key: K, value: TabType[K]) => {
+    setTab(
+      "tabContext",
+      (t) => t.tab.id === uuid,
+      "tab",
+      key,
+      structuredClone(unwrap(value)) as never,
+    );
+  };
+
+  return {
+    getTabInfo,
+    getTabContext,
+    getTabContextSnapshot,
+    setTabInfo,
+    setTabContext,
+  };
 }

@@ -7,7 +7,7 @@ import {
   Show,
   useContext,
 } from "solid-js";
-import { createStore, reconcile } from "solid-js/store";
+import { createStore } from "solid-js/store";
 import { Plot } from "./Plot/Plot";
 import { PlotContext } from "./Plot/PlotTypes";
 import { IconButton } from "~/components/ui/icon-button";
@@ -35,6 +35,10 @@ import * as Editable from "~/components/ui/editable";
 import { Spinner } from "~/components/ui/spinner";
 import { TabContext } from "~/components/workspace/Tab/TabTypes";
 import { toUnixSeconds } from "./Plot/TimeFormat";
+import {
+  deleteTabWithUuid,
+  getTabContextWithUuid,
+} from "~/stores/layout/layout-dao";
 
 export type ErrorMessage = {
   title: string;
@@ -67,21 +71,12 @@ export function LogViewerTabPageContent() {
 
   const [render, setRender] = createSignal<boolean>(false);
 
-  const getTabContext = (
-    tabId: string,
-  ): { tabCtx: LogViewerTabPage; currentIndex: number } => {
-    const tabs = tabStore.get(tabPageProps.key)![0]!;
-    const index = tabs.tabContext
-      .map((tabCtx) => {
-        return tabCtx.tab.id;
-      })
-      .indexOf(tabId);
-    return {
-      tabCtx: tabStore.get(tabPageProps.key)![0].tabContext[index].tabPage!
-        .logViewerTabPage!,
-      currentIndex: index,
-    };
-  };
+  const { getTabContext, getTabContextSnapshot, getTabInfo, setTabContext } =
+    getTabContextWithUuid(
+      tabPageProps.key,
+      tabPageProps.tabId,
+      "logViewerTabPage",
+    );
 
   const addNewTab = (newFilePath: string) => {
     const tabCtxLength = tabStore.get(tabPageProps.key)![0].tabContext.length;
@@ -110,84 +105,8 @@ export function LogViewerTabPageContent() {
     }, 200);
   };
 
-  const deleteTab = () => {
-    const tabCtx = tabStore.get(tabPageProps.key)![0];
-    const tabIndex = getTabContext(tabPageProps.tabId).currentIndex;
-    const filteredTabCtx = tabCtx.tabContext.filter(
-      (tabCtx) => tabCtx.tab.id !== tabPageProps.tabId,
-    );
-    const setTabCtx = tabStore.get(tabPageProps.key)![1];
-    const nextFocusTabIndex = tabIndex === 0 ? 1 : tabIndex - 1;
-
-    setTimeout(() => {
-      setTabCtx(
-        "focusedTab",
-        tabCtx.tabContext[nextFocusTabIndex]
-          ? tabCtx.tabContext[nextFocusTabIndex].tab.id
-          : "",
-      );
-      setTabCtx("tabContext", filteredTabCtx);
-    }, 200);
-  };
-
-  const filePath = () => {
-    return getTabContext(tabPageProps.tabId).tabCtx.filePath!;
-  };
-
-  const tabName = () => {
-    return tabStore.get(tabPageProps.key)![0].tabContext[
-      getTabContext(tabPageProps.tabId).currentIndex
-    ].tab.tabName;
-  };
-
-  const setSplitPlot = (tabIndex: number, newSplit: number[][]) => {
-    return tabStore.get(tabPageProps.key)?.[1](
-      "tabContext",
-      tabIndex,
-      "tabPage",
-      "logViewerTabPage",
-      "plotSplitIndex",
-      newSplit,
-    );
-  };
-
-  const setXRange = (tabIndex: number, newXRange: [number, number]) => {
-    return tabStore.get(tabPageProps.key)?.[1](
-      "tabContext",
-      tabIndex,
-      "tabPage",
-      "logViewerTabPage",
-      "plotXScale",
-      reconcile(newXRange),
-    );
-  };
-
-  const setLegendPanelWidthPx = (tabIndex: number, widthPx: number | null) => {
-    if (widthPx) {
-      return tabStore.get(tabPageProps.key)?.[1](
-        "tabContext",
-        tabIndex,
-        "tabPage",
-        "logViewerTabPage",
-        "legendPanelWidthPx",
-        widthPx,
-      );
-    }
-  };
-
-  const setLegendShrink = (tabIndex: number, newStatus: boolean) => {
-    return tabStore.get(tabPageProps.key)?.[1](
-      "tabContext",
-      tabIndex,
-      "tabPage",
-      "logViewerTabPage",
-      "legendShrink",
-      newStatus,
-    );
-  };
-
   const [plots, setPlots] = createStore<PlotContext[]>(
-    getTabContext(tabPageProps.tabId).tabCtx.plotContext ?? [{} as PlotContext],
+    getTabContextSnapshot().plotContext ?? [{} as PlotContext],
   );
 
   const [splitIndex, setSplitIndex] = createSignal([] as number[][]);
@@ -196,11 +115,8 @@ export function LogViewerTabPageContent() {
   createEffect(
     on(
       () => splitIndex(),
-      () => {
-        setSplitPlot(
-          getTabContext(tabPageProps.tabId).currentIndex,
-          splitIndex(),
-        );
+      (newSplit) => {
+        setTabContext("plotSplitIndex", newSplit);
       },
       { defer: true },
     ),
@@ -213,16 +129,8 @@ export function LogViewerTabPageContent() {
   createEffect(
     on(
       () => plotYScales(),
-      () => {
-        const yScales = plotYScales();
-        tabStore.get(tabPageProps.key)?.[1](
-          "tabContext",
-          getTabContext(tabPageProps.tabId).currentIndex,
-          "tabPage",
-          "logViewerTabPage",
-          "plotYScales",
-          yScales,
-        );
+      (newYScale) => {
+        setTabContext("plotYScales", newYScale);
       },
       { defer: true },
     ),
@@ -232,16 +140,8 @@ export function LogViewerTabPageContent() {
   createEffect(
     on(
       () => trackStore(plotNames),
-      () => {
-        const names = plotNames;
-        tabStore.get(tabPageProps.key)?.[1](
-          "tabContext",
-          getTabContext(tabPageProps.tabId).currentIndex,
-          "tabPage",
-          "logViewerTabPage",
-          "plotNames",
-          names,
-        );
+      (plotNames) => {
+        setTabContext("plotNames", plotNames);
       },
       { defer: true },
     ),
@@ -255,35 +155,23 @@ export function LogViewerTabPageContent() {
   onMount(async () => {
     await prepareCsvFile();
 
-    if (getTabContext(tabPageProps.tabId)) {
-      if (getTabContext(tabPageProps.tabId).tabCtx) {
-        if (getTabContext(tabPageProps.tabId).tabCtx.plotContext) {
-          setPlots(getTabContext(tabPageProps.tabId).tabCtx.plotContext!);
-        }
+    // Seed local state from a copy; see getTabContextSnapshot.
+    const saved = getTabContextSnapshot();
 
-        if (
-          typeof getTabContext(tabPageProps.tabId).tabCtx.plotSplitIndex !==
-          "undefined"
-        ) {
-          setSplitIndex([
-            ...getTabContext(tabPageProps.tabId).tabCtx.plotSplitIndex!,
-          ]);
-        }
+    if (saved.plotContext) {
+      setPlots(saved.plotContext);
+    }
 
-        if (
-          typeof getTabContext(tabPageProps.tabId).tabCtx.plotYScales !==
-          "undefined"
-        ) {
-          setPlotYScales(getTabContext(tabPageProps.tabId).tabCtx.plotYScales!);
-        }
+    if (typeof saved.plotSplitIndex !== "undefined") {
+      setSplitIndex(saved.plotSplitIndex);
+    }
 
-        if (
-          typeof getTabContext(tabPageProps.tabId).tabCtx.plotNames !==
-          "undefined"
-        ) {
-          setPlotNames(getTabContext(tabPageProps.tabId).tabCtx.plotNames!);
-        }
-      }
+    if (typeof saved.plotYScales !== "undefined") {
+      setPlotYScales(saved.plotYScales);
+    }
+
+    if (typeof saved.plotNames !== "undefined") {
+      setPlotNames(saved.plotNames);
     }
 
     if (splitIndex().length === 0 || splitIndex().length > header().length) {
@@ -320,7 +208,7 @@ export function LogViewerTabPageContent() {
 
   const prepareCsvFile = async () => {
     try {
-      const csvFile = await fileHandler.readCsvFile(filePath());
+      const csvFile = await fileHandler.readCsvFile(getTabContext().filePath!);
       let header = csvFile.header;
       let series = csvFile.series;
       if (csvFile.header.includes("timestamp")) {
@@ -343,7 +231,7 @@ export function LogViewerTabPageContent() {
         description: e ? e.toString() : "The file is invalid.",
         type: "error",
       });
-      deleteTab();
+      deleteTabWithUuid(tabPageProps.key, tabPageProps.tabId);
     }
   };
 
@@ -463,35 +351,27 @@ export function LogViewerTabPageContent() {
 
   const [legendPanelWidthPx, setLegendPanelWidthPxSignal] = createSignal<
     number | null
-  >(getTabContext(tabPageProps.tabId).tabCtx.legendPanelWidthPx ?? null);
+  >(getTabContext().legendPanelWidthPx ?? null);
 
   createEffect(
     on(
       () => legendPanelWidthPx(),
-      () => {
-        setLegendPanelWidthPx(
-          getTabContext(tabPageProps.tabId).currentIndex,
-          legendPanelWidthPx() ?? null,
-        );
+      (newWidth) => {
+        setTabContext("legendPanelWidthPx", newWidth ?? undefined);
       },
       { defer: true },
     ),
   );
 
   const [isLegendShrink, setIsLegendShrink] = createSignal<boolean>(
-    getTabContext(tabPageProps.tabId).tabCtx.legendShrink
-      ? getTabContext(tabPageProps.tabId).tabCtx.legendShrink!
-      : false,
+    getTabContext().legendShrink ?? false,
   );
 
   createEffect(
     on(
       () => isLegendShrink(),
-      () => {
-        setLegendShrink(
-          getTabContext(tabPageProps.tabId).currentIndex,
-          isLegendShrink(),
-        );
+      (newStatus) => {
+        setTabContext("legendShrink", newStatus);
       },
       { defer: true },
     ),
@@ -666,7 +546,7 @@ export function LogViewerTabPageContent() {
                 fontWeight={"bold"}
                 maxWidth="50%"
                 textAlign="center"
-              >{`Open "${filePath()}"`}</Text>
+              >{`Open "${getTabContext().filePath}"`}</Text>
               <Text
                 display="flex"
                 justifySelf={"center"}
@@ -676,7 +556,7 @@ export function LogViewerTabPageContent() {
             </div>
           }
         >
-          <For each={splitIndex()}>
+          <For each={getTabContext().plotSplitIndex}>
             {(item, index) => {
               // Header and items need not be derived state, as they will not
               // change within a plot.
@@ -963,9 +843,7 @@ export function LogViewerTabPageContent() {
                               (_, i) => visible[i],
                             );
 
-                            const currentXScale = getTabContext(
-                              tabPageProps.tabId,
-                            ).tabCtx.plotXScale;
+                            const currentXScale = getTabContext().plotXScale;
                             if (!currentXScale) return;
                             const xMin = Math.floor(currentXScale[0]);
                             const xMax = Math.floor(currentXScale[1]);
@@ -981,8 +859,8 @@ export function LogViewerTabPageContent() {
 
                             const path = await fileHandler.saveFileDialog(
                               "csv",
-                              filePath(),
-                              tabName(),
+                              getTabContext().filePath!,
+                              getTabInfo().tabName!,
                             );
                             if (path) {
                               await saveCsvFile(
@@ -1005,7 +883,7 @@ export function LogViewerTabPageContent() {
                                 description: "The file is saved.",
                                 type: "success",
                                 action:
-                                  path !== filePath()
+                                  path !== getTabContext().filePath!
                                     ? {
                                         label: path,
                                         onClick: () => {
@@ -1015,7 +893,7 @@ export function LogViewerTabPageContent() {
                                     : undefined,
                               });
                             }
-                            if (path === filePath()) {
+                            if (path === getTabContext().filePath!) {
                               setRender(false);
                               setTimeout(async () => {
                                 await prepareCsvFile();
@@ -1049,14 +927,9 @@ export function LogViewerTabPageContent() {
                           setPlots(index(), ctx);
                         }
                       }}
-                      xScale={
-                        getTabContext(tabPageProps.tabId).tabCtx.plotXScale
-                      }
+                      xScale={getTabContext().plotXScale}
                       onXScaleChange={(xRange) => {
-                        setXRange(
-                          getTabContext(tabPageProps.tabId).currentIndex,
-                          xRange,
-                        );
+                        setTabContext("plotXScale", xRange);
                       }}
                       yScale={
                         plotYScales() && plotYScales()[index()]
