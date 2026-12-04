@@ -70,6 +70,10 @@ export function hasTabStore(tabStoreKey: string) {
   return tabStore.has(tabStoreKey)
 }
 
+export function getTabStoreKeys() {
+  return Array.from(tabStore.keys())
+}
+
 export function addNewTab(tabStoreKey: string, tabContext: TabContext) {
   if (!hasTabStore(tabStoreKey)) return;
   const [, setTabStores] = tabStore.get(tabStoreKey)!;
@@ -83,14 +87,19 @@ export function deleteTabWithUuid(tabStoreKey: string, deleteTabId: string) {
     const getCurrentTabIndex = tabStores.tabContext.findIndex(
       (tab) => tab.tab.id === deleteTabId,
     );
-    const nextFocusedTabIndex =
-      getCurrentTabIndex === 0 ? 0 : getCurrentTabIndex - 1;
-    const filteredTabContext = tabStores.tabContext.filter(
-      (tab) => tab.tab.id !== deleteTabId,
-    );
-    const nextFocusedTabId = filteredTabContext[nextFocusedTabIndex].tab.id;
 
-    setTabStores("focusedTab", nextFocusedTabId);
+    if (tabStores.tabContext.length === 1) {
+      setTabStores("focusedTab", "");
+    } else if (tabStores.focusedTab === deleteTabId) {
+      const nextFocusedTabIndex =
+        getCurrentTabIndex === 0 ? 0 : getCurrentTabIndex - 1;
+      const filteredTabContext = tabStores.tabContext.filter(
+        (tab) => tab.tab.id !== deleteTabId,
+      );
+      const nextFocusedTabId = filteredTabContext[nextFocusedTabIndex].tab.id;
+      setTabStores("focusedTab", nextFocusedTabId);
+    }
+
     setTabStores("tabContext", (prev) =>
       prev.filter((tab) => tab.tab.id !== deleteTabId),
     );
