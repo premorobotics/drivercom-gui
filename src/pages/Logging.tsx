@@ -9,9 +9,10 @@ import { LoggingTabContent } from "~/features/logging/LoggingTabContent.tsx";
 import { load } from "@tauri-apps/plugin-store";
 import { LogConfigType } from "src-tauri/generated/config/LogConfigType.tsx";
 import { AccordionStates } from "../features/configuration/ConfigForm/ConfigForm.tsx";
-import { addNewTab, generateNewLoggingTab } from "~/services/TabFactory.ts";
+import {  generateNewLoggingTab } from "~/services/TabFactory.ts";
 import { StateType } from "src-tauri/generated/config/ConfigType.tsx";
 import { createLayout } from "~/stores/layout/layout-dao.ts";
+import { addNewTab } from "~/stores/layout/layout-dao";
 
 export type LoggingPageTabContentType = {
   title: string;

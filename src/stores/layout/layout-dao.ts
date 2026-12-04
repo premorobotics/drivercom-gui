@@ -1,9 +1,8 @@
 import { createMemo, createSignal, untrack } from "solid-js";
 import { Pages } from "../pages";
-import { pageKeys } from "./layout";
+import { pageKeys, tabStore } from "./layout";
 import { panelStore } from "./layout";
 import { PanelSizeContext } from "~/components/workspace/types";
-import { tabStore } from "./layout";
 import { createStore } from "solid-js/store";
 import {
   TabContext,
@@ -65,6 +64,17 @@ export function createTabStore(
 
 export function getTabStore(tabStoreKey: string) {
   return tabStore.get(tabStoreKey);
+}
+
+export function hasTabStore(tabStoreKey: string) {
+  return tabStore.has(tabStoreKey)
+}
+
+export function addNewTab(tabStoreKey: string, tabContext: TabContext) {
+  if (!hasTabStore(tabStoreKey)) return;
+  const [, setTabStores] = tabStore.get(tabStoreKey)!;
+  setTabStores("tabContext", (prev) => [...prev, tabContext])
+  setTabStores("focusedTab", tabContext.tab.id)
 }
 
 export function deleteTabWithUuid(tabStoreKey: string, deleteTabId: string) {

@@ -5,7 +5,8 @@ import { Pages } from "~/stores/pages";
 import { LogViewerTabPageContent } from "../features/logViewer/LogViewerTabPageContent";
 import { toaster } from "~/components/ui/toast.tsx";
 import { FileHandler } from "~/services/FileHandler";
-import { addNewTab, generateNewLogViewerTab } from "~/services/TabFactory";
+import { generateNewLogViewerTab } from "~/services/TabFactory";
+import { addNewTab } from "~/stores/layout/layout-dao";
 
 function LogViewer() {
   const fileHandler = new FileHandler();

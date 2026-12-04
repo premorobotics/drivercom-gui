@@ -22,7 +22,6 @@ import { Stack } from "styled-system/jsx";
 import { Text } from "~/components/ui/text";
 import * as Checkbox from "~/components/ui/checkbox";
 import { Tooltip } from "~/components/ui/tooltip";
-import { tabStore } from "~/stores/layout/layout";
 import { on } from "solid-js";
 import { LegendStroke } from "./Plot/PlotTypes";
 import { TabPageContext } from "~/components/workspace/Tab/TabList";
@@ -33,12 +32,14 @@ import { css } from "styled-system/css";
 import { Portal } from "solid-js/web";
 import * as Editable from "~/components/ui/editable";
 import { Spinner } from "~/components/ui/spinner";
-import { TabContext } from "~/components/workspace/Tab/TabTypes";
 import { toUnixSeconds } from "./Plot/TimeFormat";
 import {
+  addNewTab,
   deleteTabWithUuid,
   getTabContextWithUuid,
+  hasTabStore,
 } from "~/stores/layout/layout-dao";
+import { generateNewLogViewerTab } from "~/services/TabFactory";
 
 export type ErrorMessage = {
   title: string;
@@ -67,7 +68,7 @@ export type LogViewerTabPage = {
 export function LogViewerTabPageContent() {
   const tabPageProps = useContext(TabPageContext);
   if (!tabPageProps) return;
-  if (!tabStore.get(tabPageProps.key)) return;
+  if (!hasTabStore(tabPageProps.key)) return;
 
   const [render, setRender] = createSignal<boolean>(false);
 
@@ -78,31 +79,9 @@ export function LogViewerTabPageContent() {
       "logViewerTabPage",
     );
 
-  const addNewTab = (newFilePath: string) => {
-    const tabCtxLength = tabStore.get(tabPageProps.key)![0].tabContext.length;
-    const setTabCtx = tabStore.get(tabPageProps.key)![1];
-    const newTabID = crypto.randomUUID();
-    const newTab: TabContext = {
-      tab: {
-        id: newTabID,
-        tabName: newFilePath
-          .replaceAll("\\", "/")
-          .match(/[^?!//]+$/!)!
-          .toString()
-          .slice(0, -4) as string,
-      },
-      tabPage: {
-        logViewerTabPage: {
-          filePath: newFilePath,
-        },
-        configTabPage: null,
-        loggingTabPage: null,
-      },
-    };
-    setTimeout(() => {
-      setTabCtx("tabContext", tabCtxLength, newTab);
-      setTabCtx("focusedTab", newTabID);
-    }, 200);
+  const addTab = (newFilePath: string) => {
+    const newTab = generateNewLogViewerTab(newFilePath)
+    addNewTab(tabPageProps.key, newTab)
   };
 
   const [plots, setPlots] = createStore<PlotContext[]>(
@@ -887,7 +866,7 @@ export function LogViewerTabPageContent() {
                                     ? {
                                         label: path,
                                         onClick: () => {
-                                          addNewTab(path);
+                                          addTab(path);
                                         },
                                       }
                                     : undefined,

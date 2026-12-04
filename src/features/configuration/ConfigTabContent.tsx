@@ -19,7 +19,6 @@ import { Stack } from "styled-system/jsx";
 import { TabPageContext } from "~/components/workspace/Tab/TabList";
 import { Text } from "~/components/ui/text";
 import { Tooltip } from "~/components/ui/tooltip";
-import { tabStore } from "~/stores/layout/layout";
 import {
   recentConfigFilePaths,
   setRecentConfigFilePaths,
@@ -51,7 +50,7 @@ import {
   configTabForm,
 } from "~/stores/config-format";
 import { PortConnectButton } from "~/components/workspace/port-connect-button/PortConnectButton";
-import { getTabContextWithUuid } from "~/stores/layout/layout-dao";
+import { getTabContextWithUuid, hasTabStore } from "~/stores/layout/layout-dao";
 
 export type ConfigTabPage = {
   filePath?: string;
@@ -74,7 +73,7 @@ export type ConfigTabPage = {
 export function ConfigTabContent() {
   const configTabProps = useContext(TabPageContext);
   if (!configTabProps) return;
-  if (!tabStore.get(configTabProps.key)) return;
+  if (!hasTabStore(configTabProps.key)) return;
 
   const { getTabContext, getTabInfo, setTabContext, setTabInfo } =
     getTabContextWithUuid(

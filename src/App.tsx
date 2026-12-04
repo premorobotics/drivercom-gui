@@ -80,11 +80,11 @@ import {
   prepareConfigTabFormat,
 } from "./services/PortService.ts";
 import {
-  addNewTab,
   generateNewConfigTab,
   generateNewLoggingTab,
   generateNewLogViewerTab,
 } from "./services/TabFactory.ts";
+import { addNewTab } from "./stores/layout/layout-dao.ts";
 
 const VibrationLogger = lazy(() => import("./pages/VibrationLogger.tsx"));
 
