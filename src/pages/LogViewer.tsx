@@ -5,9 +5,19 @@ import { Pages } from "~/stores/pages";
 import { LogViewerTabPageContent } from "../features/logViewer/LogViewerTabPageContent";
 import { toaster } from "~/components/ui/toast.tsx";
 import { FileHandler } from "~/services/FileHandler";
-import { addNewTab, generateNewLogViewerTab } from "~/services/TabFactory";
+import { generateNewLogViewerTab } from "~/services/TabFactory";
+import { addNewTab, createLayout } from "~/stores/layout/layout-dao";
+import { createSignal, onMount } from "solid-js";
+import { Show } from "solid-js";
 
 function LogViewer() {
+  const [render, setRender] = createSignal<boolean>(false);
+
+  onMount(() => {
+    createLayout(Pages.LogViewer);
+    setRender(true);
+  });
+
   const fileHandler = new FileHandler();
   async function createLogViewerTab(key: string) {
     try {
@@ -24,19 +34,21 @@ function LogViewer() {
   }
 
   return (
-    <div style={{ "overflow-y": "hidden", width: `100%`, height: "100%" }}>
-      <PanelLayout id={Pages.LogViewer}>
-        <Panel>
-          <TabList
-            onCreateTab={async (key) => {
-              await createLogViewerTab(key);
-            }}
-          >
-            <LogViewerTabPageContent />
-          </TabList>
-        </Panel>
-      </PanelLayout>
-    </div>
+    <Show when={render()}>
+      <div style={{ "overflow-y": "hidden", width: `100%`, height: "100%" }}>
+        <PanelLayout id={Pages.LogViewer}>
+          <Panel>
+            <TabList
+              onCreateTab={async (key) => {
+                await createLogViewerTab(key);
+              }}
+            >
+              <LogViewerTabPageContent />
+            </TabList>
+          </Panel>
+        </PanelLayout>
+      </div>
+    </Show>
   );
 }
 

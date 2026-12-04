@@ -1,20 +1,18 @@
-import { pageKeys, panelStore, tabStore } from "~/stores/layout/layout.ts";
 import { createEffect, createSignal, on, Show } from "solid-js";
 import { onMount } from "solid-js";
 import { recentLogFilePaths } from "~/stores/recent-file-paths.ts";
 import { Pages } from "~/stores/pages";
-import { PanelSizeContext } from "~/components/workspace/types";
 import { PanelLayout } from "~/components/workspace/Panel/PanelLayout.tsx";
-import { createStore } from "solid-js/store";
 import { TabList } from "~/components/workspace/Tab/TabList.tsx";
-import { TabListContext } from "~/components/workspace/Tab/TabTypes.ts";
 import { Panel } from "~/components/workspace/Panel/Panel.tsx";
 import { LoggingTabContent } from "~/features/logging/LoggingTabContent.tsx";
 import { load } from "@tauri-apps/plugin-store";
 import { LogConfigType } from "src-tauri/generated/config/LogConfigType.tsx";
 import { AccordionStates } from "../features/configuration/ConfigForm/ConfigForm.tsx";
-import { addNewTab, generateNewLoggingTab } from "~/services/TabFactory.ts";
+import { generateNewLoggingTab } from "~/services/TabFactory.ts";
 import { StateType } from "src-tauri/generated/config/ConfigType.tsx";
+import { createLayout } from "~/stores/layout/layout-dao.ts";
+import { addNewTab } from "~/stores/layout/layout-dao";
 
 export type LoggingPageTabContentType = {
   title: string;
@@ -33,20 +31,9 @@ export function Logging() {
 
   // Add a logging tab first if no tabs exist.
   onMount(async () => {
-    if (!pageKeys.has(Pages.Logging)) {
-      const panelKey = crypto.randomUUID();
-      pageKeys.set(Pages.Logging, panelKey);
-
-      const panelStoreKey = crypto.randomUUID();
-      panelStore.set(
-        panelKey,
-        createSignal<PanelSizeContext[]>([{ id: panelStoreKey, size: 100 }]),
-      );
-      tabStore.set(
-        panelStoreKey,
-        createStore<TabListContext>({ tabContext: [], focusedTab: "" }),
-      );
-      createLoggingTab(panelStoreKey);
+    const newTabStoreKey = createLayout(Pages.Logging);
+    if (typeof newTabStoreKey === "string") {
+      createLoggingTab(newTabStoreKey);
     }
     setRender(true);
   });

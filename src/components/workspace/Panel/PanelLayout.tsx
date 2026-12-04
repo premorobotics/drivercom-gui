@@ -3,47 +3,26 @@ import { Show } from "solid-js/web";
 import { For } from "solid-js/web";
 import * as Splitter from "~/components/ui/splitter.tsx";
 import { TabLocation } from "../types.ts";
-import { createSignal, onMount } from "solid-js";
-import { panelStore, pageKeys } from "~/stores/layout/layout.ts";
 import { PanelLayoutProvider } from "./PanelLayoutProvider.tsx";
 import { PanelSizeContext } from "../types.ts";
+import {
+  getPageKey,
+  getPanelStore,
+  hasPageKey,
+  hasPanelStore,
+} from "~/stores/layout/layout-dao.ts";
+import { Pages } from "~/stores/pages.ts";
+import { getPanelIds } from "~/stores/layout/layout-dao.ts";
 
 export type PanelLayoutProps = JSX.HTMLAttributes<HTMLDivElement> & {
-  id: string;
+  id: Pages;
 };
 
 export function PanelLayout(props: PanelLayoutProps) {
-  if (!pageKeys.has(props.id)) {
-    const uuid = crypto.randomUUID();
-    pageKeys.set(props.id, uuid);
-    panelStore.set(uuid, createSignal<PanelSizeContext[]>([]));
-  }
-
-  const getPanelKey = (): string => pageKeys.get(props.id)!;
-
-  const setPanelContext = (key: string, updateContext: PanelSizeContext[]) => {
-    panelStore.get(key)?.[1](updateContext);
-  };
-  const getPanelContext = (key: string): PanelSizeContext[] => {
-    const panelContext = panelStore.get(key)![0]();
-    return panelContext;
-  };
-
-  const getPanelId = (key: string): string[] =>
-    getPanelContext(key).map((panel) => {
-      return panel.id;
-    });
-
-  const [render, setRender] = createSignal<boolean>(false);
-  onMount(() => {
-    if (getPanelContext(getPanelKey()).length === 0) {
-      const uuid = getCryptoUUID();
-      setPanelContext(getPanelKey(), [{ id: uuid, size: 100 }]);
-    }
-    if (getPanelContext(getPanelKey()).length >= 1) {
-      setRender(true);
-    }
-  });
+  if (!hasPageKey(props.id)) return;
+  const panelStoreKey = getPageKey(props.id)!;
+  if (!hasPanelStore(panelStoreKey)) return;
+  const [getPanelContext, setPanelContext] = getPanelStore(panelStoreKey)!;
 
   const splitTab = (
     location: TabLocation,
@@ -76,84 +55,76 @@ export function PanelLayout(props: PanelLayoutProps) {
     return updatePanels;
   };
 
-  function getCryptoUUID(): string {
-    const uuid: string = crypto.randomUUID();
-    return uuid;
-  }
-
   return (
-    <Show when={render()}>
-      <Splitter.Root
-        size={getPanelContext(getPanelKey()).map((ctx) => ctx.size)}
-        panels={getPanelContext(getPanelKey()).map((ctx) => {
-          return { id: ctx.id };
-        })}
-        onResize={(resizeDetails) => {
-          const size: number[] = resizeDetails.size;
-          const ids = getPanelContext(getPanelKey()).map((ctx) => ctx.id);
-          const updatedSizes: PanelSizeContext[] = size.map((num, i) => {
-            return {
-              id: ids[i],
-              size: num,
-            } as PanelSizeContext;
-          });
-          setPanelContext(getPanelKey(), updatedSizes);
+    <Splitter.Root
+      size={getPanelContext().map((ctx) => ctx.size)}
+      panels={getPanelContext().map((ctx) => {
+        return { id: ctx.id };
+      })}
+      onResize={(resizeDetails) => {
+        const size: number[] = resizeDetails.size;
+        const ids = getPanelContext().map((ctx) => ctx.id);
+        const updatedSizes: PanelSizeContext[] = size.map((num, i) => {
+          return {
+            id: ids[i],
+            size: num,
+          } as PanelSizeContext;
+        });
+        setPanelContext(updatedSizes);
+      }}
+      gap="0.5"
+    >
+      <For each={getPanelContext().map((ctx) => ctx.id)}>
+        {(id, index) => {
+          return (
+            <>
+              <Show when={index() !== 0}>
+                <Splitter.ResizeTrigger
+                  id={`${getPanelIds(panelStoreKey)[index() - 1]}:${id}`}
+                  width="4px"
+                  padding="0"
+                  opacity="0%"
+                  transition="opacity 0.3s ease"
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.opacity = "100%";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.opacity = "0%";
+                  }}
+                />
+              </Show>
+              <PanelLayoutProvider
+                id={id}
+                key={panelStoreKey}
+                onCreatePanel={(tabLocation, newPanelKey) => {
+                  if (
+                    tabLocation === "leftSplitter" ||
+                    tabLocation === "rightSplitter"
+                  ) {
+                    const newSplit = splitTab(
+                      tabLocation,
+                      index(),
+                      getPanelContext(),
+                      newPanelKey,
+                    );
+                    setPanelContext(newSplit);
+                  }
+                }}
+                onDeletePanel={() => {
+                  const currentPanel = getPanelContext();
+                  if (currentPanel.length > 1) {
+                    setPanelContext((prev) =>
+                      prev.filter((_, i) => i !== index()),
+                    );
+                  }
+                }}
+              >
+                {props.children}
+              </PanelLayoutProvider>
+            </>
+          );
         }}
-        gap="0.5"
-      >
-        <For each={getPanelContext(getPanelKey()).map((ctx) => ctx.id)}>
-          {(id, index) => {
-            return (
-              <>
-                <Show when={index() !== 0}>
-                  <Splitter.ResizeTrigger
-                    id={`${getPanelId(getPanelKey())[index() - 1]}:${id}`}
-                    width="4px"
-                    padding="0"
-                    opacity="0%"
-                    transition="opacity 0.3s ease"
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.opacity = "100%";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.opacity = "0%";
-                    }}
-                  />
-                </Show>
-                <PanelLayoutProvider
-                  id={id}
-                  key={getPanelKey()}
-                  onCreatePanel={(tabLocation, newPanelKey) => {
-                    if (
-                      tabLocation === "leftSplitter" ||
-                      tabLocation === "rightSplitter"
-                    ) {
-                      const newSplit = splitTab(
-                        tabLocation,
-                        index(),
-                        getPanelContext(getPanelKey()),
-                        newPanelKey,
-                      );
-                      setPanelContext(getPanelKey(), newSplit);
-                    }
-                  }}
-                  onDeletePanel={() => {
-                    const currentPanel = getPanelContext(getPanelKey());
-                    if (currentPanel.length > 1) {
-                      setPanelContext(
-                        getPanelKey(),
-                        currentPanel.filter((_, i) => i !== index()),
-                      );
-                    }
-                  }}
-                >
-                  {props.children}
-                </PanelLayoutProvider>
-              </>
-            );
-          }}
-        </For>
-      </Splitter.Root>
-    </Show>
+      </For>
+    </Splitter.Root>
   );
 }

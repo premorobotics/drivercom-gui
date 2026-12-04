@@ -10,12 +10,8 @@ import { createEffect, createSignal, For, JSX, on, Show } from "solid-js";
 import { Button } from "./ui/button";
 import { Stack } from "styled-system/jsx";
 import { Text } from "./ui/text";
-import { pageKeys, panelStore, tabStore } from "~/stores/layout/layout";
 import { page, setPage, Pages } from "~/stores/pages";
 import { trackStore } from "@solid-primitives/deep";
-import { createStore } from "solid-js/store";
-import { PanelSizeContext } from "./workspace/types";
-import { TabContext, TabListContext } from "./workspace/Tab/TabTypes";
 import { css } from "styled-system/css";
 import { Progress } from "@ark-ui/solid/progress";
 import {
@@ -24,6 +20,14 @@ import {
   DownloadStatus,
 } from "~/stores/downloads";
 import { portCommands } from "~/stores/ports";
+import {
+  addNewTab,
+  createLayout,
+  getPageKey,
+  getPanelStore,
+  hasPageKey,
+} from "~/stores/layout/layout-dao";
+import { generateNewLogViewerTab } from "~/services/TabFactory";
 
 // Component for managing active downloads.
 export const DownloadList = (props: JSX.HTMLAttributes<HTMLDivElement>) => {
@@ -44,51 +48,18 @@ export const DownloadList = (props: JSX.HTMLAttributes<HTMLDivElement>) => {
   );
 
   const openNewTab = (newFilePath: string) => {
-    if (!pageKeys.has(Pages.LogViewer)) {
-      const uuid = crypto.randomUUID();
-      pageKeys.set(Pages.LogViewer, uuid);
-      panelStore.set(uuid, createSignal<PanelSizeContext[]>([]));
+    const newLogViewerTab = generateNewLogViewerTab(newFilePath);
+    if (!hasPageKey(Pages.LogViewer)) {
+      createLayout(Pages.LogViewer, [newLogViewerTab], newLogViewerTab.tab.id);
+    } else {
+      const pageKey = getPageKey(Pages.LogViewer)!;
+      const [panelStore] = getPanelStore(pageKey)!;
+      const tabStoreKey = panelStore()[0].id;
+      addNewTab(tabStoreKey, newLogViewerTab);
     }
-    const panelKey = pageKeys.get(Pages.LogViewer);
-    if (panelKey && panelStore.get(panelKey)) {
-      const panelContext = panelStore.get(panelKey)!;
-      if (panelContext[0]().length === 0) {
-        panelContext[1]([{ id: crypto.randomUUID(), size: 100 }]);
-      }
-      const ctx = panelContext[0]();
-      const tabListId = ctx[0].id;
-      if (!tabStore.has(tabListId)) {
-        tabStore.set(
-          tabListId,
-          createStore<TabListContext>({ tabContext: [], focusedTab: "" }),
-        );
-      }
-      const [tabCtx, setTabCtx] = tabStore.get(tabListId)!;
-      const newTabID = crypto.randomUUID();
-      const newTab: TabContext = {
-        tab: {
-          id: newTabID,
-          tabName: newFilePath
-            .replaceAll("\\", "/")
-            .match(/[^?!//]+$/!)!
-            .toString()
-            .slice(0, -4) as string,
-        },
-        tabPage: {
-          logViewerTabPage: {
-            filePath: newFilePath,
-          },
-          configTabPage: null,
-          loggingTabPage: null,
-        },
-      };
-      setTimeout(() => {
-        setTabCtx("tabContext", tabCtx.tabContext.length, newTab);
-        setTabCtx("focusedTab", newTabID);
-        if (page() !== Pages.LogViewer) {
-          setPage(Pages.LogViewer);
-        }
-      }, 200);
+
+    if (page() !== Pages.LogViewer) {
+      setPage(Pages.LogViewer);
     }
   };
 

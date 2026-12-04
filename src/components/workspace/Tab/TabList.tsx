@@ -9,14 +9,20 @@ import {
 import * as Tabs from "~/components/ui/tabs.tsx";
 import { Tab } from "./Tab.tsx";
 import { For } from "solid-js/web";
-import { LogViewerTabPageContentProps } from "~/features/logViewer/LogViewerTabPageContent.tsx";
-import { tabStore } from "~/stores/layout/layout.ts";
-import { createStore } from "solid-js/store";
 import { PanelContext } from "../Panel/Panel.tsx";
 import { createSignal } from "solid-js";
 import { toaster } from "~/components/ui/toast.tsx";
-import { TabContext, TabListContext } from "./TabTypes.ts";
+import { TabContext } from "./TabTypes.ts";
 import { TabLocation } from "../types.ts";
+import { CreateToasterReturn } from "@ark-ui/solid";
+import {
+  addNewTab,
+  createTabStore,
+  deleteTabWithUuid,
+  getTabStore,
+  getTabStoreKeys,
+  hasTabStore,
+} from "~/stores/layout/layout-dao.ts";
 
 export type TabListProps = {
   id: string;
@@ -25,7 +31,13 @@ export type TabListProps = {
   onDeleteTabList?: () => void;
 };
 
-export const TabPageContext = createContext<LogViewerTabPageContentProps>();
+type TabPageContentProps = {
+  key: string;
+  tabId: string;
+  toaster: CreateToasterReturn;
+};
+
+export const TabPageContext = createContext<TabPageContentProps>();
 
 export function TabList(
   props: JSX.HTMLAttributes<HTMLDivElement> & {
@@ -35,66 +47,22 @@ export function TabList(
 ) {
   const tabListProps = useContext(PanelContext);
   if (!tabListProps) return;
-  if (!tabStore.has(tabListProps.id)) {
-    tabStore.set(
-      tabListProps.id,
-      createStore<TabListContext>({ tabContext: [], focusedTab: "" }),
-    );
-  }
-  if (!tabStore.get(tabListProps.id)) return;
+  if (!hasTabStore(tabListProps.id)) return;
 
-  const getTabContexts = () => {
-    return tabStore.get(tabListProps.id)![0];
-  };
+  const getTabContexts = getTabStore(tabListProps.id)!;
+  const [getTab, setTab] = getTabContexts;
 
   createEffect(
     on(
-      () => getTabContexts().tabContext.length,
+      () => getTab.tabContext.length,
       () => {
-        if (getTabContexts().tabContext.length === 0) {
+        if (getTab.tabContext.length === 0) {
           tabListProps.onDeleteTabList?.();
         }
       },
       { defer: true },
     ),
   );
-
-  const setTabContexts = (tabContext: TabContext[]) => {
-    return tabStore.get(tabListProps.id)?.[1]("tabContext", tabContext);
-  };
-
-  const setFocusTab = (focusTab: string) => {
-    return tabStore.get(tabListProps.id)?.[1]("focusedTab", focusTab);
-  };
-
-  const getNextFocusTabId = (
-    deleteTabIndex: number,
-    focusedTab: string,
-    tabCtx: TabContext[],
-  ): string => {
-    const tabIdList: string[] = tabCtx.map((tabCtx) => {
-      return tabCtx.tab.id ? tabCtx.tab.id : "";
-    });
-
-    const focusedTabIndex = tabIdList.indexOf(focusedTab);
-    const nextFocusedTabIndex =
-      deleteTabIndex !== focusedTabIndex
-        ? focusedTabIndex
-        : deleteTabIndex === 0
-          ? deleteTabIndex + 1
-          : deleteTabIndex - 1;
-    return tabIdList[nextFocusedTabIndex];
-  };
-
-  const deleteTab = (
-    tabIndex: number,
-    tabListCtx: TabContext[],
-    nextFocusId: string,
-  ) => {
-    const updateTab = [...tabListCtx.filter((_, index) => index !== tabIndex)];
-    setTabContexts(updateTab);
-    setFocusTab(nextFocusId);
-  };
 
   const parseTabLocation = (
     clientX: number,
@@ -139,7 +107,7 @@ export function TabList(
 
   const moveTabToOtherTabList = (mouseX: number, draggedTab: TabContext) => {
     let nextPanelIndex: number = 0;
-    const tabContextKeys = Array.from(tabStore.keys());
+    const tabContextKeys = getTabStoreKeys();
     tabContextKeys.forEach((tab, i) => {
       const panelElement = document.getElementById(`tabs:${tab}`);
       if (
@@ -151,22 +119,7 @@ export function TabList(
       }
     });
     const nextTabList = tabContextKeys[nextPanelIndex];
-    const nextTabContext = tabStore.get(nextTabList)?.[0];
-
-    tabStore.get(nextTabList)?.[1]({
-      tabContext: [...nextTabContext!.tabContext, draggedTab],
-      focusedTab: draggedTab.tab.id,
-    });
-  };
-
-  const createNewTabList = (newKey: string, draggedTab: TabContext) => {
-    tabStore.set(
-      newKey,
-      createStore<TabListContext>({
-        tabContext: [draggedTab] as TabContext[],
-        focusedTab: draggedTab.tab.id,
-      }),
-    );
+    addNewTab(nextTabList, draggedTab);
   };
 
   const [isTabClicked, setIsTabClicked] = createSignal<boolean>(true);
@@ -179,15 +132,15 @@ export function TabList(
         fitted
         width="100%"
         height="100%"
-        value={getTabContexts().focusedTab}
+        value={getTab.focusedTab}
         gap="0"
         onValueChange={(tabDetails) => {
           if (!isTabClicked()) {
             setIsTabClicked(true);
             return;
           }
-          if (getTabContexts().focusedTab !== tabDetails.value) {
-            setFocusTab(tabDetails.value);
+          if (getTab.focusedTab !== tabDetails.value) {
+            setTab("focusedTab", tabDetails.value);
           }
         }}
       >
@@ -205,21 +158,11 @@ export function TabList(
                   }
                 : undefined
             }
-            onDeleteTab={(tabIndex) => {
-              const nextFocusTabId = getNextFocusTabId(
-                tabIndex,
-                getTabContexts().focusedTab,
-                getTabContexts().tabContext,
-              );
-              deleteTab(tabIndex, getTabContexts().tabContext, nextFocusTabId);
+            onDeleteTab={(tabId) => {
+              deleteTabWithUuid(tabListProps.id, tabId);
               setIsTabClicked(false);
             }}
-            onTabDragEnd={(
-              mouseX: number,
-              mouseY: number,
-              tabId: string,
-              tabIndex: number,
-            ) => {
+            onTabDragEnd={(mouseX: number, mouseY: number, tabId: string) => {
               const tabListId = `tabs:${tabListProps.id}`;
               const tabLocation = parseTabLocation(
                 mouseX,
@@ -234,28 +177,25 @@ export function TabList(
                 tabLocation === "leftSplitter" ||
                 tabLocation === "otherPanel"
               ) {
-                const draggedTab = getTabContexts().tabContext[tabIndex];
+                const draggedTab = getTab.tabContext.find(
+                  (tab) => tab.tab.id === tabId,
+                );
+                if (!draggedTab) return;
                 if (tabLocation === "otherPanel") {
                   moveTabToOtherTabList(mouseX, draggedTab);
                 } else {
-                  if (getTabContexts().tabContext.length <= 1) return;
+                  if (getTab.tabContext.length <= 1) return;
                   newTabListKey = crypto.randomUUID();
-                  createNewTabList(newTabListKey, draggedTab);
+                  createTabStore(
+                    newTabListKey,
+                    [draggedTab],
+                    draggedTab.tab.id,
+                  );
                 }
-
-                const nextFocusTabId = getNextFocusTabId(
-                  tabIndex,
-                  getTabContexts().focusedTab,
-                  getTabContexts().tabContext,
-                );
-                deleteTab(
-                  tabIndex,
-                  getTabContexts().tabContext,
-                  nextFocusTabId,
-                );
+                deleteTabWithUuid(tabListProps.id, tabId);
               } else {
-                setFocusTab(tabId);
                 setTabRender(false);
+                setTab("focusedTab", tabId);
                 setTabRender(true);
               }
 
@@ -270,7 +210,7 @@ export function TabList(
                 tabListId,
               );
 
-              const tabList = getTabContexts().tabContext;
+              const tabList = getTab.tabContext;
               const updateTabLocation =
                 (tabLocation === "rightSplitter" && tabList.length <= 1) ||
                 (tabLocation === "leftSplitter" && tabList.length <= 1)
@@ -280,18 +220,18 @@ export function TabList(
               tabListProps.onDraggingTab?.(updateTabLocation, mouseX);
             }}
             onTabDragCancel={(tabId) => {
-              setFocusTab(tabId);
               setTabRender(false);
+              setTab("focusedTab", tabId);
               setTabRender(true);
               tabListProps.onDraggingTab?.("none", 0);
               tabListProps.onTabDragEnd?.();
             }}
           />
         </Show>
-        <For each={getTabContexts().tabContext}>
+        <For each={getTab.tabContext}>
           {(tabCtx) => {
             return (
-              <Show when={tabCtx.tab.id === getTabContexts().focusedTab}>
+              <Show when={tabCtx.tab.id === getTab.focusedTab}>
                 <div
                   style={{
                     width: "100%",

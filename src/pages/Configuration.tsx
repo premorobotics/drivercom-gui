@@ -1,36 +1,23 @@
-import { pageKeys, tabStore, panelStore } from "~/stores/layout/layout";
 import { recentConfigFilePaths } from "~/stores/recent-file-paths";
 import { Panel } from "~/components/workspace/Panel/Panel.tsx";
 import { PanelLayout } from "~/components/workspace/Panel/PanelLayout.tsx";
-import { PanelSizeContext } from "~/components/workspace/types";
 import { TabList } from "~/components/workspace/Tab/TabList";
-import { TabListContext } from "~/components/workspace/Tab/TabTypes";
 import { ConfigTabContent } from "../features/configuration/ConfigTabContent";
 import { createEffect, createSignal, on, onMount, Show } from "solid-js";
-import { createStore } from "solid-js/store";
 import { load } from "@tauri-apps/plugin-store";
-import { addNewTab, generateNewConfigTab } from "~/services/TabFactory.ts";
+import { generateNewConfigTab } from "~/services/TabFactory.ts";
 import { Pages } from "~/stores/pages";
+import { createLayout } from "~/stores/layout/layout-dao";
+import { addNewTab } from "~/stores/layout/layout-dao";
 
 function Configuration() {
   const [render, setRender] = createSignal<boolean>(false);
 
   onMount(() => {
     // Add a configuration tab first if no tabs exist.
-    if (!pageKeys.has(Pages.Configuration)) {
-      const newPanelKey = crypto.randomUUID();
-      pageKeys.set(Pages.Configuration, newPanelKey);
-
-      const panelStoreKey = crypto.randomUUID();
-      panelStore.set(
-        newPanelKey,
-        createSignal<PanelSizeContext[]>([{ id: panelStoreKey, size: 100 }]),
-      );
-      tabStore.set(
-        panelStoreKey,
-        createStore<TabListContext>({ tabContext: [], focusedTab: "" }),
-      );
-      createNewConfigTab(panelStoreKey);
+    const newTabStoreKey = createLayout(Pages.Configuration);
+    if (typeof newTabStoreKey === "string") {
+      createNewConfigTab(newTabStoreKey);
     }
     setRender(true);
   });
