@@ -67,18 +67,18 @@ export function getTabStore(tabStoreKey: string) {
 }
 
 export function hasTabStore(tabStoreKey: string) {
-  return tabStore.has(tabStoreKey)
+  return tabStore.has(tabStoreKey);
 }
 
 export function getTabStoreKeys() {
-  return Array.from(tabStore.keys())
+  return Array.from(tabStore.keys());
 }
 
 export function addNewTab(tabStoreKey: string, tabContext: TabContext) {
   if (!hasTabStore(tabStoreKey)) return;
   const [, setTabStores] = tabStore.get(tabStoreKey)!;
-  setTabStores("tabContext", (prev) => [...prev, tabContext])
-  setTabStores("focusedTab", tabContext.tab.id)
+  setTabStores("tabContext", (prev) => [...prev, tabContext]);
+  setTabStores("focusedTab", tabContext.tab.id);
 }
 
 export function deleteTabWithUuid(tabStoreKey: string, deleteTabId: string) {

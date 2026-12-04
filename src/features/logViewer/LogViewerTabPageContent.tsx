@@ -73,8 +73,8 @@ export function LogViewerTabPageContent() {
     );
 
   const addTab = (newFilePath: string) => {
-    const newTab = generateNewLogViewerTab(newFilePath)
-    addNewTab(tabPageProps.key, newTab)
+    const newTab = generateNewLogViewerTab(newFilePath);
+    addNewTab(tabPageProps.key, newTab);
   };
 
   const [plots, setPlots] = createStore<PlotContext[]>(
