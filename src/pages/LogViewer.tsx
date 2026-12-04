@@ -11,12 +11,12 @@ import { createSignal, onMount } from "solid-js";
 import { Show } from "solid-js";
 
 function LogViewer() {
-  const [render, setRender] = createSignal<boolean>(false)
+  const [render, setRender] = createSignal<boolean>(false);
 
   onMount(() => {
     createLayout(Pages.LogViewer);
     setRender(true);
-  })
+  });
 
   const fileHandler = new FileHandler();
   async function createLogViewerTab(key: string) {
@@ -34,19 +34,19 @@ function LogViewer() {
   }
 
   return (
-    <Show when = {render()}>
-    <div style={{ "overflow-y": "hidden", width: `100%`, height: "100%" }}>
-      <PanelLayout id={Pages.LogViewer}>
-        <Panel>
-          <TabList
-            onCreateTab={async (key) => {
-              await createLogViewerTab(key);
-            }}
-          >
-            <LogViewerTabPageContent />
-          </TabList>
-        </Panel>
-      </PanelLayout>
+    <Show when={render()}>
+      <div style={{ "overflow-y": "hidden", width: `100%`, height: "100%" }}>
+        <PanelLayout id={Pages.LogViewer}>
+          <Panel>
+            <TabList
+              onCreateTab={async (key) => {
+                await createLogViewerTab(key);
+              }}
+            >
+              <LogViewerTabPageContent />
+            </TabList>
+          </Panel>
+        </PanelLayout>
       </div>
     </Show>
   );

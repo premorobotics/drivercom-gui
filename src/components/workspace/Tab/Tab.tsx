@@ -19,11 +19,7 @@ import { getTabStore, hasTabStore } from "~/stores/layout/layout-dao.ts";
 export type TabProps = JSX.HTMLAttributes<HTMLDivElement> & {
   key: string;
   onTabDragging?: (clientX: number, clientY: number, tabId: string) => void;
-  onTabDragEnd?: (
-    clientX: number,
-    clientY: number,
-    tabId: string,
-  ) => void;
+  onTabDragEnd?: (clientX: number, clientY: number, tabId: string) => void;
   onTabDragCancel?: (tabId: string) => void;
   createButton?: JSX.Element;
   onCreateTab?: () => void;
@@ -32,7 +28,7 @@ export type TabProps = JSX.HTMLAttributes<HTMLDivElement> & {
 
 export function Tab(props: TabProps) {
   if (!hasTabStore(props.key)) return;
-  const [tab, setTab] = getTabStore(props.key)!
+  const [tab, setTab] = getTabStore(props.key)!;
 
   const isConfigChange = (index: number): boolean => {
     const getTabContext = tab.tabContext[index];
@@ -201,7 +197,7 @@ export function Tab(props: TabProps) {
                         reorderTabIndex()!,
                         tab.tabContext,
                       );
-                      setTab("tabContext", updatedItems)
+                      setTab("tabContext", updatedItems);
                     }
 
                     props.onTabDragEnd?.(
@@ -243,7 +239,7 @@ export function Tab(props: TabProps) {
                   }}
                   margin="0"
                   gap="0"
-                  paddingLeft = "0.5rem"
+                  paddingLeft="0.5rem"
                 >
                   <Stack
                     style={{
@@ -260,7 +256,13 @@ export function Tab(props: TabProps) {
                     value={tabCtx.tab.tabName}
                     activationMode="dblclick"
                     onValueChange={(editableDetails) => {
-                      setTab("tabContext", tabIndex(),"tab", "tabName", editableDetails.value);
+                      setTab(
+                        "tabContext",
+                        tabIndex(),
+                        "tab",
+                        "tabName",
+                        editableDetails.value,
+                      );
                     }}
                   >
                     <Editable.Area>
@@ -308,13 +310,13 @@ export function Tab(props: TabProps) {
                     <Stack
                       direction="row"
                       background={"gray.2"}
-                      borderWidth = "1px"
+                      borderWidth="1px"
                       style={{
                         position: "absolute",
                         top: `${currentMousePointerPosition().y}px`,
                         left: `${currentMousePointerPosition().x}px`,
                         "padding-left": "2rem",
-                        "padding-right" : "0.5rem",
+                        "padding-right": "0.5rem",
                         "pointer-events": "none",
                         "z-index": "15",
                         height: "2rem",
