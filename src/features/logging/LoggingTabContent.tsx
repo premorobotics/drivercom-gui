@@ -1,6 +1,5 @@
 import { Stack } from "styled-system/jsx";
 import { Text } from "~/components/ui/text.tsx";
-import { pageKeys, tabStore } from "~/stores/layout/layout.ts";
 import { Pages } from "~/stores/pages";
 import {
   recentLogFilePaths,
@@ -29,14 +28,19 @@ import { DriverStatus } from "../configuration/ConfigForm/DriverStatus.tsx";
 import { LoggingSideBar } from "./LoggingForm/LoggingSideBar.tsx";
 import { startLogging } from "~/services/PortService.ts";
 import { IconButton } from "~/components/ui/icon-button.tsx";
-import { getTabContextWithUuid } from "~/stores/layout/layout-dao.ts";
+import {
+  getPageKey,
+  getTabContextWithUuid,
+  hasPageKey,
+  hasTabStore,
+} from "~/stores/layout/layout-dao.ts";
 import { LogConfigType } from "src-tauri/generated/config/LogConfigType.tsx";
 
 // A custom tab page component for the Logging page.
 export function LoggingTabContent() {
   const loggingTabProps = useContext(TabPageContext);
   if (!loggingTabProps) return;
-  if (!tabStore.get(loggingTabProps.key)) return;
+  if (!hasTabStore(loggingTabProps.key)) return;
 
   const { getTabContext, setTabContext, getTabInfo, setTabInfo } =
     getTabContextWithUuid(
@@ -155,9 +159,9 @@ export function LoggingTabContent() {
     createSignal<boolean>(false);
 
   return (
-    <Show when={pageKeys.has(Pages.Logging) ? true : renderLoggingForm()}>
+    <Show when={hasPageKey(Pages.Logging) ? true : renderLoggingForm()}>
       <div
-        id={pageKeys.get(Pages.Logging)}
+        id={getPageKey(Pages.Logging)}
         style={{
           height: "100%",
           width: `100% `,

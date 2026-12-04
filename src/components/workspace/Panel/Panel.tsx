@@ -63,8 +63,13 @@ export function Panel(props: JSX.HTMLAttributes<HTMLDivElement>) {
                 setIsDragging(true);
               }
 
-              if (nextPanel() !== getNextPanel(getPanelIds(panelLayoutCtx.key), mouseX)) {
-                setNextPanel(getNextPanel(getPanelIds(panelLayoutCtx.key), mouseX));
+              if (
+                nextPanel() !==
+                getNextPanel(getPanelIds(panelLayoutCtx.key), mouseX)
+              ) {
+                setNextPanel(
+                  getNextPanel(getPanelIds(panelLayoutCtx.key), mouseX),
+                );
               }
             },
             onTabDragEnd: (newPanelKey) => {
@@ -140,23 +145,28 @@ export function Panel(props: JSX.HTMLAttributes<HTMLDivElement>) {
           currentDraggingTabLocation() === "otherPanel" &&
           isDragging() &&
           nextPanel() !== null &&
-          document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)
+          document.getElementById(
+            `tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`,
+          )
         }
       >
         <Stack
           style={{
             width: `${
-              document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)!
-                .offsetWidth
+              document.getElementById(
+                `tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`,
+              )!.offsetWidth
             }px`,
             left: `${
-              document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)!
-                .offsetLeft
+              document.getElementById(
+                `tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`,
+              )!.offsetLeft
             }px`,
             opacity: "10%",
             height: `${
-              document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)!
-                .offsetHeight
+              document.getElementById(
+                `tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`,
+              )!.offsetHeight
             }px`,
             top: `${
               document.getElementById(
