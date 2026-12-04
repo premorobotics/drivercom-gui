@@ -6,9 +6,10 @@ import { createSignal } from "solid-js";
 import { Show } from "solid-js";
 //@ts-ignore Has an Any type error
 import { Stack } from "styled-system/jsx/stack.mjs";
-import { panelStore } from "~/stores/layout/layout.ts";
 import * as Splitter from "~/components/ui/splitter.tsx";
 import { PanelLayoutContext } from "./PanelContext.tsx";
+import { hasPanelStore } from "~/stores/layout/layout-dao.ts";
+import { getPanelIds } from "~/stores/layout/layout-dao.ts";
 
 export type PanelContext = {
   id: string;
@@ -20,21 +21,12 @@ export const PanelContext = createContext<TabListProps>();
 export function Panel(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const panelLayoutCtx = useContext(PanelLayoutContext);
   if (!panelLayoutCtx) return;
-  if (!panelStore.get(panelLayoutCtx.key)) return;
+  if (!hasPanelStore(panelLayoutCtx.key)) return;
 
   const [currentDraggingTabLocation, setCurrentDraggingTabLocation] =
     createSignal<TabLocation>("none");
   const [isDragging, setIsDragging] = createSignal<boolean>(false);
   const [nextPanel, setNextPanel] = createSignal<number | null>(null);
-
-  const getPanelIds = (): string[] => {
-    const panelIds: string[] = panelStore
-      .get(panelLayoutCtx.key)![0]()
-      .map((panel) => {
-        return panel.id;
-      })!;
-    return panelIds;
-  };
 
   const getNextPanel = (panelIds: string[], mouseX: number): number | null => {
     let nextPanel: number | null = null;
@@ -71,8 +63,8 @@ export function Panel(props: JSX.HTMLAttributes<HTMLDivElement>) {
                 setIsDragging(true);
               }
 
-              if (nextPanel() !== getNextPanel(getPanelIds(), mouseX)) {
-                setNextPanel(getNextPanel(getPanelIds(), mouseX));
+              if (nextPanel() !== getNextPanel(getPanelIds(panelLayoutCtx.key), mouseX)) {
+                setNextPanel(getNextPanel(getPanelIds(panelLayoutCtx.key), mouseX));
               }
             },
             onTabDragEnd: (newPanelKey) => {
@@ -148,27 +140,27 @@ export function Panel(props: JSX.HTMLAttributes<HTMLDivElement>) {
           currentDraggingTabLocation() === "otherPanel" &&
           isDragging() &&
           nextPanel() !== null &&
-          document.getElementById(`tabs:${getPanelIds()[nextPanel()!]}`)
+          document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)
         }
       >
         <Stack
           style={{
             width: `${
-              document.getElementById(`tabs:${getPanelIds()[nextPanel()!]}`)!
+              document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)!
                 .offsetWidth
             }px`,
             left: `${
-              document.getElementById(`tabs:${getPanelIds()[nextPanel()!]}`)!
+              document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)!
                 .offsetLeft
             }px`,
             opacity: "10%",
             height: `${
-              document.getElementById(`tabs:${getPanelIds()[nextPanel()!]}`)!
+              document.getElementById(`tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}`)!
                 .offsetHeight
             }px`,
             top: `${
               document.getElementById(
-                `tabs:${getPanelIds()[nextPanel()!]}:list`,
+                `tabs:${getPanelIds(panelLayoutCtx.key)[nextPanel()!]}:list`,
               )!.offsetTop
             }px`,
             position: "absolute",
