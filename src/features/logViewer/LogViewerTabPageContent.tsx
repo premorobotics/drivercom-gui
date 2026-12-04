@@ -25,7 +25,6 @@ import { Tooltip } from "~/components/ui/tooltip";
 import { on } from "solid-js";
 import { LegendStroke } from "./Plot/PlotTypes";
 import { TabPageContext } from "~/components/workspace/Tab/TabList";
-import { CreateToasterReturn } from "@ark-ui/solid";
 import { FileHandler } from "../../services/FileHandler";
 import { createDraggable } from "@neodrag/solid";
 import { css } from "styled-system/css";
@@ -45,12 +44,6 @@ export type ErrorMessage = {
   title: string;
   description: string;
   type: string;
-};
-
-export type LogViewerTabPageContentProps = {
-  key: string;
-  tabId: string;
-  toaster: CreateToasterReturn;
 };
 
 export type LogViewerTabPage = {
