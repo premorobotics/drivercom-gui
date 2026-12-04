@@ -5,9 +5,10 @@ import { TabList } from "~/components/workspace/Tab/TabList";
 import { ConfigTabContent } from "../features/configuration/ConfigTabContent";
 import { createEffect, createSignal, on, onMount, Show } from "solid-js";
 import { load } from "@tauri-apps/plugin-store";
-import { addNewTab, generateNewConfigTab } from "~/services/TabFactory.ts";
+import { generateNewConfigTab } from "~/services/TabFactory.ts";
 import { Pages } from "~/stores/pages";
 import { createLayout } from "~/stores/layout/layout-dao";
+import { addNewTab } from "~/stores/layout/layout-dao";
 
 function Configuration() {
   const [render, setRender] = createSignal<boolean>(false);

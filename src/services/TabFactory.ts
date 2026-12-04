@@ -4,7 +4,6 @@ import {
   GainLockStates,
   LinkStates,
 } from "~/features/configuration/ConfigForm/ConfigForm";
-import { tabStore } from "~/stores/layout/layout";
 import JSON5 from "json5";
 import {
   logFormFileFormat,
@@ -15,16 +14,6 @@ import {
   State_Schema,
 } from "src-tauri/generated/config/ConfigType";
 import { LogConfigType } from "src-tauri/generated/config/LogConfigType";
-
-export function addNewTab(key: string, newTab: TabContext) {
-  if (tabStore.has(key)) {
-    const tabCtx = tabStore.get(key)!;
-    tabCtx[1]("tabContext", tabCtx[0].tabContext.length, newTab);
-    setTimeout(() => {
-      tabCtx[1]("focusedTab", newTab.tab.id);
-    });
-  }
-}
 
 export function generateNewLoggingTab(
   filePath?: string,
