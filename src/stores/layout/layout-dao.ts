@@ -31,11 +31,11 @@ export function createLayout(
 }
 
 export function hasPageKey(page: Pages) {
-  return pageKeys.has(page)
+  return pageKeys.has(page);
 }
 
 export function getPageKey(page: Pages) {
-  return pageKeys.get(page)
+  return pageKeys.get(page);
 }
 
 export function createPageKey(page: Pages) {
@@ -48,18 +48,18 @@ export function createPageKey(page: Pages) {
 }
 
 export function getPanelStore(panelStoreKey: string) {
-  return panelStore.get(panelStoreKey)
+  return panelStore.get(panelStoreKey);
 }
 
 export function hasPanelStore(panelStoreKey: string) {
-  return panelStore.has(panelStoreKey)
+  return panelStore.has(panelStoreKey);
 }
 
-export function getPanelIds(panelStoreKey: string): string[]  {
-  const [panelStores] = getPanelStore(panelStoreKey)!
-  const panelIds = panelStores().map((panel) => panel.id)
-  return panelIds
-};
+export function getPanelIds(panelStoreKey: string): string[] {
+  const [panelStores] = getPanelStore(panelStoreKey)!;
+  const panelIds = panelStores().map((panel) => panel.id);
+  return panelIds;
+}
 
 export function createPanelStore(panelStoreKey: string) {
   const newPanelId = crypto.randomUUID();
