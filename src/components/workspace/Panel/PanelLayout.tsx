@@ -16,13 +16,12 @@ export function PanelLayout(props: PanelLayoutProps) {
   if (!hasPageKey(props.id)) return;
   const panelStoreKey = getPageKey(props.id)!;
   if (!hasPanelStore(panelStoreKey)) return;
-  const [getPanelContext, setPanelContext] = getPanelStore(panelStoreKey)!;
+  const [getPanelContext] = getPanelStore(panelStoreKey)!;
 
   return (
     <PanelGroup
       panelStoreKey={panelStoreKey}
       panels={getPanelContext}
-      setPanels={setPanelContext}
       orientation="horizontal"
     >
       {props.children}

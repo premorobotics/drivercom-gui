@@ -1,4 +1,4 @@
-import { createMemo, createSignal, untrack } from "solid-js";
+import { createMemo, untrack } from "solid-js";
 import { Pages } from "../pages";
 import { pageKeys, tabStore } from "./layout";
 import { panelStore } from "./layout";
@@ -57,7 +57,7 @@ export function hasPanelStore(panelStoreKey: string) {
 
 export function getPanelIds(panelStoreKey: string): string[] {
   const [panelStores] = getPanelStore(panelStoreKey)!;
-  const panelIds = panelStores().map((panel) => panel.id);
+  const panelIds = panelStores.map((panel) => panel.id);
   return panelIds;
 }
 
@@ -65,7 +65,7 @@ export function createPanelStore(panelStoreKey: string) {
   const newPanelId = crypto.randomUUID();
   panelStore.set(
     panelStoreKey,
-    createSignal<PanelSizeContext[]>([{ id: newPanelId, size: 100 }]),
+    createStore<PanelSizeContext[]>([{ id: newPanelId, size: 100 }]),
   );
   return newPanelId;
 }

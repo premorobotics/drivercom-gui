@@ -54,7 +54,7 @@ export const DownloadList = (props: JSX.HTMLAttributes<HTMLDivElement>) => {
     } else {
       const pageKey = getPageKey(Pages.LogViewer)!;
       const [panelStore] = getPanelStore(pageKey)!;
-      const tabStoreKey = panelStore()[0].id;
+      const tabStoreKey = panelStore[0].id;
       addNewTab(tabStoreKey, newLogViewerTab);
     }
 
