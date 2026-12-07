@@ -76,7 +76,9 @@ export function Panel(props: JSX.HTMLAttributes<HTMLDivElement>) {
             onTabDragEnd: (newPanelKey) => {
               if (
                 currentDraggingTabLocation() === "leftSplitter" ||
-                currentDraggingTabLocation() === "rightSplitter"
+                currentDraggingTabLocation() === "rightSplitter" ||
+                currentDraggingTabLocation() === "topSplitter" ||
+                currentDraggingTabLocation() === "bottomSplitter"
               ) {
                 panelLayoutCtx.onCreatePanel?.(
                   currentDraggingTabLocation(),
