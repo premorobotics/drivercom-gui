@@ -50,11 +50,12 @@ export function PanelGroup(props: {
   return (
     <Splitter.Root
       orientation={props.orientation}
-      size={panels.map((ctx) => ctx.size)}
+      defaultSize={panels.map((ctx) => ctx.size)}
+      //size={panels.map((ctx) => ctx.size)}
       panels={panels.map((ctx) => {
         return { id: ctx.id };
       })}
-      onResize={(resizeDetails) => {
+      onResizeEnd={(resizeDetails) => {
         const size: number[] = resizeDetails.size;
         const updatedSizes: PanelSizeContext[] = size.map((num, i) => {
           return {
@@ -65,7 +66,7 @@ export function PanelGroup(props: {
         });
         setPanels(updatedSizes);
       }}
-      gap="0.5"
+      gap="0"
     >
       <For each={panels}>
         {(panel, index) => {
@@ -85,7 +86,12 @@ export function PanelGroup(props: {
                   }}
                 />
               </Show>
-              <Splitter.Panel id={panel.id}>
+              <Splitter.Panel
+                id={panel.id}
+                borderRadius="0"
+                padding="0"
+                borderWidth="0"
+              >
                 <Show
                   when={panel.childPanel}
                   fallback={
