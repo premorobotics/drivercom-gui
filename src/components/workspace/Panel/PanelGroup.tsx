@@ -21,7 +21,10 @@ export function PanelGroup(props: {
     panels: PanelSizeContext[],
     newPanelKey: string,
   ): PanelSizeContext[] => {
-    const panelIndex = location === "rightSplitter" ? index + 1 : index;
+    const panelIndex =
+      location === "rightSplitter" || location === "bottomSplitter"
+        ? index + 1
+        : index;
 
     const currentLength = panels.length + 1;
     const newSize = 100 / currentLength;
@@ -51,7 +54,6 @@ export function PanelGroup(props: {
     <Splitter.Root
       orientation={props.orientation}
       defaultSize={panels.map((ctx) => ctx.size)}
-      //size={panels.map((ctx) => ctx.size)}
       panels={panels.map((ctx) => {
         return { id: ctx.id };
       })}
@@ -99,17 +101,32 @@ export function PanelGroup(props: {
                       id={panel.id}
                       key={props.panelStoreKey}
                       onCreatePanel={(tabLocation, newPanelKey) => {
-                        if (
-                          tabLocation === "leftSplitter" ||
-                          tabLocation === "rightSplitter"
-                        ) {
-                          const newSplit = splitTab(
-                            tabLocation,
-                            index(),
-                            panels,
-                            newPanelKey,
-                          );
-                          setPanels(newSplit);
+                        if (props.orientation == "horizontal") {
+                          if (
+                            tabLocation === "leftSplitter" ||
+                            tabLocation === "rightSplitter"
+                          ) {
+                            const newSplit = splitTab(
+                              tabLocation,
+                              index(),
+                              panels,
+                              newPanelKey,
+                            );
+                            setPanels(newSplit);
+                          }
+                        } else if (props.orientation === "vertical") {
+                          if (
+                            tabLocation === "bottomSplitter" ||
+                            tabLocation === "topSplitter"
+                          ) {
+                            const newSplit = splitTab(
+                              tabLocation,
+                              index(),
+                              panels,
+                              newPanelKey,
+                            );
+                            setPanels(newSplit);
+                          }
                         }
                       }}
                       onDeletePanel={() => {

@@ -190,6 +190,8 @@ export function TabList(
               if (
                 tabLocation === "rightSplitter" ||
                 tabLocation === "leftSplitter" ||
+                tabLocation === "topSplitter" ||
+                tabLocation === "bottomSplitter" ||
                 tabLocation === "otherPanel"
               ) {
                 const draggedTab = getTab.tabContext.find(
