@@ -50,6 +50,39 @@ export function PanelGroup(props: {
     return updatePanels;
   };
 
+  const createNestedPanel = (
+    orientation: PanelOrientation,
+    panelId: string,
+    tabLocation: TabLocation,
+    index: number,
+    newPanelKey: string,
+  ) => {
+    setPanels((prev) => {
+      const newParentPanelKey = crypto.randomUUID();
+      const newUpdate = prev.map((prevPanel) => {
+        if (prevPanel.id === panelId) {
+          const newSizeContext: PanelSizeContext = {
+            id: newParentPanelKey,
+            size: prevPanel.size,
+            childPanel: {
+              orientation: orientation,
+              panelContexts: splitTab(
+                tabLocation,
+                index,
+                [prevPanel],
+                newPanelKey,
+              ),
+            },
+          };
+          return newSizeContext;
+        } else {
+          return prevPanel;
+        }
+      });
+      return newUpdate;
+    });
+  };
+
   return (
     <Splitter.Root
       orientation={props.orientation}
@@ -113,6 +146,14 @@ export function PanelGroup(props: {
                               newPanelKey,
                             );
                             setPanels(newSplit);
+                          } else {
+                            createNestedPanel(
+                              "vertical",
+                              panel.id,
+                              tabLocation as TabLocation,
+                              index(),
+                              newPanelKey,
+                            );
                           }
                         } else if (props.orientation === "vertical") {
                           if (
@@ -126,6 +167,14 @@ export function PanelGroup(props: {
                               newPanelKey,
                             );
                             setPanels(newSplit);
+                          } else {
+                            createNestedPanel(
+                              "horizontal",
+                              panel.id,
+                              tabLocation as TabLocation,
+                              index(),
+                              newPanelKey,
+                            );
                           }
                         }
                       }}
