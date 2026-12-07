@@ -5,15 +5,16 @@ import * as Splitter from "~/components/ui/splitter.tsx";
 import { PanelOrientation, TabLocation } from "../types.ts";
 import { PanelLayoutProvider } from "./PanelLayoutProvider.tsx";
 import { PanelSizeContext } from "../types.ts";
-import { Accessor, createSignal, Setter } from "solid-js";
+import { createStore } from "solid-js/store";
 
 export function PanelGroup(props: {
   panelStoreKey: string;
-  panels: Accessor<PanelSizeContext[]>;
-  setPanels?: Setter<PanelSizeContext[]>;
+  panels: PanelSizeContext[];
   orientation: PanelOrientation;
   children: JSX.Element;
 }) {
+  const [panels, setPanels] = createStore(props.panels);
+
   const splitTab = (
     location: TabLocation,
     index: number,
@@ -34,6 +35,7 @@ export function PanelGroup(props: {
       return {
         id: panel.id,
         size: newSize,
+        childPanel: panel.childPanel,
       };
     });
 
@@ -48,30 +50,30 @@ export function PanelGroup(props: {
   return (
     <Splitter.Root
       orientation={props.orientation}
-      size={props.panels().map((ctx) => ctx.size)}
-      panels={props.panels().map((ctx) => {
+      size={panels.map((ctx) => ctx.size)}
+      panels={panels.map((ctx) => {
         return { id: ctx.id };
       })}
       onResize={(resizeDetails) => {
         const size: number[] = resizeDetails.size;
         const updatedSizes: PanelSizeContext[] = size.map((num, i) => {
           return {
-            id: props.panels()[i].id,
+            id: panels[i].id,
             size: num,
-            childPanel: props.panels()[i].childPanel,
+            childPanel: panels[i].childPanel,
           } as PanelSizeContext;
         });
-        props.setPanels?.(updatedSizes);
+        setPanels(updatedSizes);
       }}
       gap="0.5"
     >
-      <For each={props.panels()}>
+      <For each={panels}>
         {(panel, index) => {
           return (
             <>
               <Show when={index() !== 0}>
                 <Splitter.ResizeTrigger
-                  id={`${props.panels()[index() - 1].id}:${panel.id}`}
+                  id={`${panels[index() - 1].id}:${panel.id}`}
                   padding="0"
                   opacity="0%"
                   transition="opacity 0.3s ease"
@@ -98,16 +100,16 @@ export function PanelGroup(props: {
                           const newSplit = splitTab(
                             tabLocation,
                             index(),
-                            props.panels(),
+                            panels,
                             newPanelKey,
                           );
-                          props.setPanels?.(newSplit);
+                          setPanels(newSplit);
                         }
                       }}
                       onDeletePanel={() => {
-                        const currentPanel = props.panels();
+                        const currentPanel = panels;
                         if (currentPanel.length > 1) {
-                          props.setPanels?.((prev) =>
+                          setPanels((prev) =>
                             prev.filter((_, i) => i !== index()),
                           );
                         }
@@ -119,9 +121,7 @@ export function PanelGroup(props: {
                 >
                   <PanelGroup
                     panelStoreKey={props.panelStoreKey}
-                    panels={
-                      createSignal(panel.childPanel!.panelContexts ?? [])[0]
-                    }
+                    panels={panel.childPanel!.panelContexts ?? []}
                     orientation={panel.childPanel!.orientation}
                   >
                     {props.children}

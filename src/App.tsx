@@ -204,8 +204,8 @@ function App(props: RouteSectionProps) {
               const panelKey = pageKeys.get(page());
               const [panels] = panelStore.get(panelKey!)!;
 
-              for (let i = 0; i < panels().length; i++) {
-                const currentPanelId = panels()[i].id;
+              for (let i = 0; i < panels.length; i++) {
+                const currentPanelId = panels[i].id;
                 const element = document.getElementById(
                   `tabs:${currentPanelId}`,
                 );
@@ -224,7 +224,7 @@ function App(props: RouteSectionProps) {
                     const [tabContext] = tabStore.get(currentPanelId)!;
                     if (
                       tabContext.tabContext.length === 0 &&
-                      panels().length === 1
+                      panels.length === 1
                     ) {
                       if (left < logicalX && logicalX < right) {
                         setOverlayTop(top);
@@ -281,7 +281,7 @@ function App(props: RouteSectionProps) {
             const logicalY = clientPosition.y / scaleFactor;
 
             if (panelKey && panelStore.has(panelKey)) {
-              const panels = panelStore.get(panelKey)![0]();
+              const panels = panelStore.get(panelKey)![0];
               let tabStoreKey = "";
               let fileDropPanel = "";
               let panelIndex: number | null = null;

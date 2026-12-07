@@ -1,14 +1,13 @@
 import { PanelSizeContext } from "~/components/workspace/types";
 import { TabListContext } from "~/components/workspace/Tab/TabTypes";
 import { Store, SetStoreFunction } from "solid-js/store";
-import { Accessor, Setter } from "solid-js";
 
 type PageKeys = Map<string, string>;
 export const pageKeys: PageKeys = new Map();
 
 type PanelStore = Map<
   string,
-  [Accessor<PanelSizeContext[]>, Setter<PanelSizeContext[]>]
+  [Store<PanelSizeContext[]>, SetStoreFunction<PanelSizeContext[]>]
 >;
 export const panelStore: PanelStore = new Map();
 
