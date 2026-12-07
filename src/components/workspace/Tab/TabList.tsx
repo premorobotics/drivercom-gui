@@ -70,39 +70,54 @@ export function TabList(
     tabId: string,
     tabListId: string,
   ): TabLocation => {
-    const tabListContainerStart =
-      document.getElementById(tabListId)!.offsetLeft;
-    const tabListContainerWidth =
-      document.getElementById(tabListId)!.offsetWidth;
+    const tabListContainer = document.getElementById(tabListId)!;
+    const tabListContainerStart = tabListContainer.offsetLeft;
+    const tabListContainerWidth = tabListContainer.offsetWidth;
     const tabListContainerWidthQuarter = tabListContainerWidth * 0.25;
     const tabListContainerEnd = tabListContainerStart + tabListContainerWidth;
+    const leftSection = tabListContainerStart + tabListContainerWidthQuarter;
+    const rightSection = tabListContainerEnd - tabListContainerWidthQuarter;
 
-    const tab = document.getElementById(tabId);
-    const tabClientRect = tab!.getBoundingClientRect();
-    const tabHeight = tabClientRect.bottom;
-    const root = document.getElementById("root");
-    const divEnd = root!.offsetWidth;
-    const divStart = 0;
+    const tabListContainerTop = tabListContainer.offsetTop;
+    const tabListContainerHeight = tabListContainer.offsetHeight;
+    const tabListContainerHeightQuater = tabListContainerHeight * 0.25;
+    const tabListContainerBottom = tabListContainerTop + tabListContainerHeight;
 
-    if (clientX >= tabListContainerEnd) {
-      if (clientX >= divEnd) return "none";
-      else return "otherPanel";
-    } else if (clientX <= tabListContainerStart) {
-      if (clientX <= divStart) return "none";
-      else return "otherPanel";
-    } else {
-      if (clientY > tabHeight) {
-        return clientX > tabListContainerStart &&
-          clientX < tabListContainerWidthQuarter + tabListContainerStart
-          ? "leftSplitter"
-          : clientX >= tabListContainerWidthQuarter + tabListContainerStart &&
-              clientX <= tabListContainerEnd - tabListContainerWidthQuarter
-            ? "centerSplitter"
-            : "rightSplitter";
-      } else {
-        return "tabList";
-      }
+    const tabTriggerGroup = document
+      .getElementById(tabId)!
+      .getBoundingClientRect();
+    const tabBottom = tabTriggerGroup.bottom;
+    const topSection = tabBottom + tabListContainerHeightQuater;
+    const bottomSection = tabListContainerBottom - tabListContainerHeightQuater;
+
+    const root = document.getElementById("main-container")!;
+    const rootStart = root.offsetLeft;
+    const rootEnd = root.offsetWidth;
+    const divTop = root.offsetTop;
+    const divBottom = root.offsetHeight;
+
+    // Return tab location to none when cursor went out from div.
+    if (clientX >= rootEnd || clientX <= rootStart) return "none";
+    if (clientY >= divBottom || clientY <= divTop) return "none";
+
+    if (clientX >= tabListContainerEnd || clientX <= tabListContainerStart)
+      return "otherPanel";
+    if (clientY >= tabListContainerBottom || clientY <= tabListContainerTop)
+      return "otherPanel";
+
+    if (clientY > tabListContainerTop && tabBottom >= clientY) return "tabList";
+    if (clientY > tabBottom && topSection >= clientY) return "topSplitter";
+    if (clientY > bottomSection && tabListContainerBottom >= clientY)
+      return "bottomSplitter";
+    if (clientY > topSection && bottomSection >= clientY) {
+      if (clientX > tabListContainerStart && leftSection > clientX)
+        return "leftSplitter";
+      if (clientX > leftSection && rightSection >= clientX)
+        return "centerSplitter";
+      if (clientX > rightSection && tabListContainerEnd >= clientX)
+        return "rightSplitter";
     }
+    return "none";
   };
 
   const moveTabToOtherTabList = (mouseX: number, draggedTab: TabContext) => {
