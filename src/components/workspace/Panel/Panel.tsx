@@ -1,6 +1,6 @@
 import { createContext, JSX, useContext } from "solid-js";
 import { TabListProps } from "../Tab/TabList.tsx";
-import { TabLocation } from "../types.ts";
+import { PanelSizeContext, TabLocation } from "../types.ts";
 import { TabListContext } from "../Tab/TabTypes.ts";
 import { createSignal } from "solid-js";
 import { Show } from "solid-js";
@@ -13,6 +13,7 @@ import { getPanelIds } from "~/stores/layout/layout-dao.ts";
 
 export type PanelContext = {
   id: string;
+  childContext: PanelSizeContext[];
   tabContext: TabListContext[];
 };
 
