@@ -18,6 +18,7 @@ import { CreateToasterReturn } from "@ark-ui/solid";
 import {
   addNewTab,
   createTabStore,
+  deleteTabStore,
   deleteTabWithUuid,
   getTabStore,
   getTabStoreKeys,
@@ -58,6 +59,7 @@ export function TabList(
       () => {
         if (getTab.tabContext.length === 0) {
           tabListProps.onDeleteTabList?.();
+          deleteTabStore(tabListProps.id);
         }
       },
       { defer: true },
@@ -120,19 +122,36 @@ export function TabList(
     return "none";
   };
 
-  const moveTabToOtherTabList = (mouseX: number, draggedTab: TabContext) => {
-    let nextPanelIndex: number = 0;
+  const moveTabToOtherTabList = (
+    mouseX: number,
+    mouseY: number,
+    draggedTab: TabContext,
+  ) => {
+    let nextPanelIndex: number = -1;
     const tabContextKeys = getTabStoreKeys();
-    tabContextKeys.forEach((tab, i) => {
-      const panelElement = document.getElementById(`tabs:${tab}`);
-      if (
-        panelElement &&
-        panelElement!.offsetLeft < mouseX &&
-        mouseX < panelElement!.offsetLeft + panelElement!.offsetWidth
-      ) {
-        nextPanelIndex = i;
+
+    for (let i = 0; i < tabContextKeys.length; i++) {
+      const tabStoreKey = tabContextKeys[i];
+      const tabContainer = document.getElementById(`tabs:${tabStoreKey}`);
+      if (tabContainer) {
+        const left = tabContainer.offsetLeft;
+        const right = left + tabContainer.offsetWidth;
+        const top = tabContainer.offsetTop;
+        const bottomt = top + tabContainer.offsetHeight;
+
+        if (
+          left < mouseX &&
+          mouseX < right &&
+          top < mouseY &&
+          mouseY < bottomt
+        ) {
+          nextPanelIndex = i;
+          break;
+        }
       }
-    });
+    }
+
+    if (nextPanelIndex < 0) return;
     const nextTabList = tabContextKeys[nextPanelIndex];
     addNewTab(nextTabList, draggedTab);
   };
@@ -199,7 +218,7 @@ export function TabList(
                 );
                 if (!draggedTab) return;
                 if (tabLocation === "otherPanel") {
-                  moveTabToOtherTabList(mouseX, draggedTab);
+                  moveTabToOtherTabList(mouseX, mouseY, draggedTab);
                 } else {
                   if (getTab.tabContext.length <= 1) return;
                   newTabListKey = crypto.randomUUID();
