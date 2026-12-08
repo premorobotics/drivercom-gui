@@ -27,7 +27,11 @@ import {
 
 export type TabListProps = {
   id: string;
-  onDraggingTab?: (location: TabLocation, mouseX: number) => void;
+  onDraggingTab?: (
+    location: TabLocation,
+    mouseX: number,
+    mouseY: number,
+  ) => void;
   onTabDragEnd?: (newPanelKey?: string) => void;
   onDeleteTabList?: () => void;
 };
@@ -253,13 +257,13 @@ export function TabList(
                   ? "centerSplitter"
                   : tabLocation;
 
-              tabListProps.onDraggingTab?.(updateTabLocation, mouseX);
+              tabListProps.onDraggingTab?.(updateTabLocation, mouseX, mouseY);
             }}
             onTabDragCancel={(tabId) => {
               setTabRender(false);
               setTab("focusedTab", tabId);
               setTabRender(true);
-              tabListProps.onDraggingTab?.("none", 0);
+              tabListProps.onDraggingTab?.("none", 0, 0);
               tabListProps.onTabDragEnd?.();
             }}
           />
