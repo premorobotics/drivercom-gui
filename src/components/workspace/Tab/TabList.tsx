@@ -112,6 +112,8 @@ export function TabList(
       return "otherPanel";
 
     if (clientY > tabListContainerTop && tabBottom >= clientY) return "tabList";
+
+    if (getTab.tabContext.length < 2) return "centerSplitter";
     if (clientY > tabBottom && topSection >= clientY) return "topSplitter";
     if (clientY > bottomSection && tabListContainerBottom >= clientY)
       return "bottomSplitter";
