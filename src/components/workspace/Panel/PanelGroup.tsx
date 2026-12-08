@@ -12,6 +12,7 @@ export function PanelGroup(props: {
   panels: PanelSizeContext[];
   orientation: PanelOrientation;
   children: JSX.Element;
+  onChangeParentPanel?: () => void;
 }) {
   const [panels, setPanels] = createStore(props.panels);
 
@@ -179,12 +180,27 @@ export function PanelGroup(props: {
                         }
                       }}
                       onDeletePanel={() => {
-                        const currentPanel = panels;
-                        if (currentPanel.length > 1) {
-                          setPanels((prev) =>
-                            prev.filter((_, i) => i !== index()),
-                          );
+                        if (panels.length > 1) {
+                          setPanels((prev) => {
+                            const mergeIndex =
+                              index() === 0 ? index() + 1 : index() - 1;
+                            const mergeSize = prev.map((prevPanel, i) => {
+                              if (mergeIndex === i) {
+                                return {
+                                  ...prevPanel,
+                                  size: prevPanel.size + prev[index()].size,
+                                };
+                              } else {
+                                return prevPanel;
+                              }
+                            });
+                            const newContext = mergeSize.filter(
+                              (_, i) => i !== index(),
+                            );
+                            return newContext;
+                          });
                         }
+                        props.onChangeParentPanel?.();
                       }}
                     >
                       {props.children}
@@ -195,6 +211,32 @@ export function PanelGroup(props: {
                     panelStoreKey={props.panelStoreKey}
                     panels={panel.childPanel!.panelContexts ?? []}
                     orientation={panel.childPanel!.orientation}
+                    onChangeParentPanel={() => {
+                      if (
+                        panels.some(
+                          (panel) =>
+                            panel.childPanel &&
+                            panel.childPanel.panelContexts.length === 1,
+                        )
+                      ) {
+                        setPanels((prev) => {
+                          const newContext = prev.map((prevPanel) => {
+                            if (
+                              prevPanel.childPanel &&
+                              prevPanel.childPanel.panelContexts.length === 1
+                            ) {
+                              return {
+                                id: prevPanel.childPanel.panelContexts[0].id,
+                                size: prevPanel.size,
+                              };
+                            }
+                            return prevPanel;
+                          });
+                          return newContext;
+                        });
+                      }
+                      props.onChangeParentPanel?.();
+                    }}
                   >
                     {props.children}
                   </PanelGroup>

@@ -92,6 +92,10 @@ export function hasTabStore(tabStoreKey: string) {
   return tabStore.has(tabStoreKey);
 }
 
+export function deleteTabStore(tabStoreKey: string) {
+  return tabStore.delete(tabStoreKey);
+}
+
 export function getTabStoreKeys() {
   return Array.from(tabStore.keys());
 }
