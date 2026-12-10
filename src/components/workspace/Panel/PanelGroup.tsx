@@ -6,6 +6,7 @@ import { PanelOrientation, TabLocation } from "../types.ts";
 import { PanelLayoutProvider } from "./PanelLayoutProvider.tsx";
 import { PanelSizeContext } from "../types.ts";
 import { createStore } from "solid-js/store";
+import { css } from "styled-system/css/css";
 
 export function PanelGroup(props: {
   panelStoreKey: string;
@@ -112,14 +113,13 @@ export function PanelGroup(props: {
                 <Splitter.ResizeTrigger
                   id={`${panels[index() - 1].id}:${panel.id}`}
                   padding="0"
-                  opacity="0%"
-                  transition="opacity 0.3s ease"
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.opacity = "100%";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.opacity = "0%";
-                  }}
+                  borderRadius="0"
+                  background="gray.5"
+                  class={css({
+                    _vertical: {
+                      borderBottomWidth: "1px",
+                    },
+                  })}
                 />
               </Show>
               <Splitter.Panel
@@ -228,6 +228,9 @@ export function PanelGroup(props: {
                               return {
                                 id: prevPanel.childPanel.panelContexts[0].id,
                                 size: prevPanel.size,
+                                childPanel:
+                                  prevPanel.childPanel.panelContexts[0]
+                                    .childPanel,
                               };
                             }
                             return prevPanel;

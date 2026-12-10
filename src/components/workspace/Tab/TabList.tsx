@@ -173,6 +173,7 @@ export function TabList(
         width="100%"
         height="100%"
         value={getTab.focusedTab}
+        outline="1px"
         gap="0"
         onValueChange={(tabDetails) => {
           if (!isTabClicked()) {
