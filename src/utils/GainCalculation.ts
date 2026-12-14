@@ -23,7 +23,7 @@ export function calcVelocityP(
   kf: number,
 ): number {
   const radius = pitch / (2.0 * Math.PI);
-  const inertia = (mass / 100) * radius * radius;
+  const inertia = mass * radius * radius;
   const torque_constant = kf * radius;
 
   const wsc = wcc / denominator;
@@ -54,7 +54,7 @@ export function calcWsc(
   kf: number,
 ) {
   const radius = pitch / (2.0 * Math.PI);
-  const inertia = (mass / 100) * radius * radius;
+  const inertia = mass * radius * radius;
   const torque_constant = kf * radius;
 
   const inertiaWsc = velocityP * torque_constant;

@@ -22,7 +22,7 @@ test("Test wcc calculation", () => {
 });
 
 test("Test velocity p calculation", () => {
-  expect(calcVelocityP(40, 9, 0.029, 1290, 62)).toBe(0.00021607208786133161);
+  expect(calcVelocityP(40, 9, 0.029, 1290, 62)).toBe(0.021607208786133161);
 });
 
 test("Test velocity i calculation", () => {
@@ -30,7 +30,10 @@ test("Test velocity i calculation", () => {
 });
 
 test("Test wsc calculation", () => {
-  expect(calcWsc(0.000216, 0.029, 1290, 62)).toBe(0.22492493353047052);
+  // Expected value is kept with all its digits, which is more than a double can hold.
+  // eslint-disable-next-line no-loss-of-precision
+  const expectedResult = 0.0022492493353047052;
+  expect(calcWsc(0.000216, 0.029, 1290, 62)).toBe(expectedResult);
 });
 
 test("Test position p calculation", () => {
